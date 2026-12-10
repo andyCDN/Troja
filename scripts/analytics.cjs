@@ -67,14 +67,14 @@ function stockholmStamp(iso){
  const parts=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Stockholm',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date(iso));const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day+'T'+p.hour+':'+p.minute+':'+p.second;
 }
 function buildMatchArchive(oldArchive,data,base,ens){
- const records={...(oldArchive?.records||{})},at=data.updatedAt,stamp=stockholmStamp(at);
+ const records={...(oldArchive?.records||{})},at=new Date().toISOString(),stamp=stockholmStamp(at);
  for(const [i,g] of data.games.entries()){
   if(!/^\d\d:\d\d$/.test(g.time||'')||stamp>=g.date+'T'+g.time+':00')continue;
   const key=fixtureKey(g),existing=records[key];
   if(existing?.actual!==null&&existing?.actual!==undefined)continue;
   const same=existing?.date===g.date&&existing?.time===g.time;
-  if(same&&existing.at>=at)continue;
-  records[key]={h:g.h,a:g.a,date:g.date,time:g.time,at,firstAt:same?existing.firstAt||existing.at:at,modelVersion:'0.5',p:probability(base,i),ensemble:probability(ens,i),actual:null};
+  if(same&&Date.parse(existing.at)>=Date.parse(at))continue;
+  records[key]={h:g.h,a:g.a,date:g.date,time:g.time,at,sourceAt:data.updatedAt,firstAt:same?existing.firstAt||existing.at:at,modelVersion:'0.5',p:probability(base,i),ensemble:probability(ens,i),actual:null};
  }
  for(const g of data.recentResults){
   const key=fixtureKey(g),r=records[key],reg=regulation(g);
