@@ -1,0 +1,438 @@
+<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Trojaflow – Fördjupning</title><style>
+:root{--ink:#20201e;--muted:#6d6c66;--paper:#f5f3ed;--white:#fffefa;--red:#b51e31;--green:#316c58;--line:#d9d6ce;--orange:#b47825;--gray:#92948d}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}header{background:#20201e;color:#fff;padding:22px max(20px,calc((100vw - 1180px)/2));border-bottom:5px solid var(--red)}.brand{font-size:clamp(38px,7vw,65px);font-weight:900;letter-spacing:-.085em;line-height:1}.brand span{color:#f35a67}.tag{font-size:11px;letter-spacing:.14em;text-transform:uppercase;margin-top:8px;color:#c5c2bc}.nav{display:flex;gap:22px;overflow:auto;white-space:nowrap;margin-top:24px}.nav a{font-size:13px;font-weight:650;color:white;text-decoration:none;padding:0 0 4px}.nav a:hover{color:#f35a67}main{max-width:1180px;margin:auto;padding:26px 20px 60px}.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.12em;font-weight:800;color:var(--red)}h1{font-size:clamp(33px,6vw,58px);letter-spacing:-.055em;line-height:1.04;margin:12px 0 10px;max-width:900px}h2{font-size:25px;letter-spacing:-.035em;margin:0 0 6px}h3{font-size:17px;margin:0 0 7px}.muted,small{color:var(--muted)}small{font-size:12px}.lead{max-width:740px;color:var(--muted);margin:0 0 23px}.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}.panel{background:var(--white);border:1px solid var(--line);border-radius:4px;padding:20px;min-width:0}.half{grid-column:span 6}.wide{grid-column:span 8}.side{grid-column:span 4}.full{grid-column:1/-1}.section{margin-top:34px;scroll-margin-top:16px}.sectionhead{display:flex;justify-content:space-between;align-items:end;gap:14px;flex-wrap:wrap;margin-bottom:12px;border-top:2px solid var(--ink);padding-top:12px}.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:22px 0}.kpi{border-top:1px solid var(--line);padding-top:10px}.big{font-size:clamp(28px,5vw,47px);font-weight:850;letter-spacing:-.065em;font-variant-numeric:tabular-nums;line-height:1.08}.red{color:var(--red)}.number{font-variant-numeric:tabular-nums}.sub{font-size:13px;color:var(--muted)}.track{display:flex;overflow:hidden;height:14px;background:#e8e5de;border-radius:2px}.track span{display:block;height:100%}.legend{display:grid;grid-template-columns:1fr 1fr;gap:9px 16px;margin-top:13px}.leg{display:flex;align-items:center;gap:7px;font-size:12px}.swatch{width:9px;height:9px;display:inline-block;flex:none;border-radius:1px}.leg b{margin-left:auto;font-variant-numeric:tabular-nums}.dots{display:grid;grid-template-columns:repeat(20,1fr);gap:5px;margin:18px 0}.dot{aspect-ratio:1;border-radius:50%}.matchhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:21px 0 9px}.team{font-size:22px;font-weight:800;letter-spacing:-.035em}.split{display:flex;justify-content:space-between;gap:10px;margin:8px 0 12px}.divider{border-top:1px solid var(--line);margin:17px 0}.barplot{height:170px;display:flex;align-items:end;gap:3px;margin:25px 0 10px}.barcol{height:100%;flex:1;display:flex;flex-direction:column;justify-content:end;align-items:center;position:relative;min-width:0}.barcol .bar{width:100%;min-height:1px;border-radius:2px 2px 0 0}.barcol .lab{font-size:10px;color:var(--muted);padding-top:5px}.barcol .val{font-size:9px;position:absolute;bottom:calc(var(--h) + 18px);left:50%;transform:translateX(-50%);white-space:nowrap}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);text-align:right;padding:10px 8px;border-bottom:1px solid var(--ink)}td{border-bottom:1px solid var(--line);padding:11px 8px;text-align:right}th:first-child,td:first-child,td.name,th.name{text-align:left}tr.troja{background:#fae7e8;color:#8f1726;font-weight:750}tr.cut td{border-bottom:2px solid var(--ink)}.heat{padding:7px 4px;min-width:29px;font-size:10px;text-align:center}.cellbar{display:inline-flex;align-items:center;gap:7px;min-width:80px;justify-content:flex-end}.cellbar i{display:inline-block;height:5px;background:var(--red);max-width:40px}.controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}select,button,input{font:inherit}select,button{padding:9px 12px;background:var(--white);color:var(--ink);border:1px solid #b6b3ab;border-radius:3px}button{cursor:pointer;font-weight:700}button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}button:hover{border-color:var(--red)}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #d87c85;outline-offset:2px}select{max-width:100%}.scenario-list{max-height:430px;overflow:auto}.scenario-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}.scenario-row select{font-size:12px;max-width:142px}.scenario-row strong{font-size:13px}.scenario-row small{display:block}.note{font-size:12px;color:var(--muted);margin-top:14px}.impact{padding:12px 0;border-bottom:1px solid var(--line)}.impact:last-child{border:0}.impact-top{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.impactbar{height:5px;background:#e8e5de;margin-top:8px}.impactbar i{height:5px;background:var(--red);display:block}.pills{display:flex;gap:8px;flex-wrap:wrap}.pill{font-size:11px;border:1px solid var(--line);padding:4px 8px;border-radius:3px}.model p{max-width:800px}.model a,footer a{color:var(--red)}footer{margin-top:30px;border-top:2px solid var(--ink);padding-top:14px;font-size:12px;color:var(--muted)}.loading{padding:25px 0;color:var(--muted)}@media(max-width:750px){main{padding:20px 13px 40px}.grid{gap:12px}.half,.wide,.side{grid-column:1/-1}.panel{padding:15px}.nav{gap:16px}.dots{gap:4px}.kpis{gap:8px}.legend{gap:6px}.team{font-size:20px}.barcol .val{display:none}.barcol .lab{font-size:9px}.scenario-row select{max-width:135px}.section{margin-top:26px}}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+#matcher .panel{padding:10px 12px}#matcher table{font-size:12px;width:100%;min-width:0}#matcher th,#matcher td{padding:6px 5px}#matcher th{font-size:10px;letter-spacing:0;white-space:nowrap}#matcher td.name{white-space:normal;min-width:105px}#matcher td:first-child{white-space:nowrap}#matcher td:nth-child(n+3){white-space:nowrap}#matcher .note{margin-top:8px}@media(max-width:750px){#matcher .panel{padding:7px 5px}#matcher table{font-size:11px}#matcher th,#matcher td{padding:6px 3px}#matcher th{font-size:9px}#matcher td.name{min-width:90px}#matcher .note{padding:0 3px}}
+
+header{padding-top:16px;padding-bottom:14px}.nav{margin-top:14px;gap:18px}.nav a[aria-current="page"]{border-bottom:2px solid #f35a67}.section{margin-top:24px}.kpis{margin:14px 0}.promotion-mini{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.promotion-mini strong{font-variant-numeric:tabular-nums}.promotion-mini a{margin-left:auto;font-size:12px;color:var(--red)}#tabell th,#tabell td{padding:7px 5px}#tabell table{font-size:12px}.lead{margin-bottom:12px}.sectionhead{margin-bottom:8px}.panel{padding:16px}#nextTeams:empty{display:none}#next{margin-top:12px}.detail-nav{display:flex;gap:7px 14px;flex-wrap:wrap;margin:15px 0;font-size:13px}.detail-nav a{color:var(--red)}@media(max-width:750px){.section{margin-top:20px}.panel{padding:12px}#tabell th,#tabell td{padding:6px 4px}#tabell table{font-size:11px}}
+</style></head><body><header><a href="./" style="text-decoration:none;color:inherit"><div class="brand">troja<span>flow</span>.</div></a><nav class="nav" aria-label="Huvudmeny"><a href="./">Översikt</a><a href="./#matcher">Matcher</a><a href="./#tabell">Tabell</a><a href="#oversikt" aria-current="page">Fördjupning</a></nav></header><main><div id="oversikt"><div class="eyebrow">Hockeyettan Södra · 2026/27 · Modell v0.5</div><h1>Fördjupning</h1><p class="lead"><span id="dataTime">Reservdata: 10 december 2026.</span></p><div class="pills"><span class="pill" id="remainingCount">—</span><span class="pill" id="dataStatus">Hämtar data…</span></div></div><nav class="detail-nav" aria-label="Fördjupningsmeny"><a href="#poangradar">Poängradar</a><a href="#historik">Historik</a><a href="#avancemang">Avancemang</a><a href="#power">Power Ranking</a><a href="#brytpunkt">Lagstyrka</a><a href="#fordelning">Slutplaceringar</a><a href="#omvarld">Övriga matcher</a><a href="#simulator">Simulator</a><a href="#validering">Validering</a><a href="#metod">Metod</a></nav><section id="poangradar" class="section"><div class="sectionhead"><div><h2>Poängradar</h2><small>Prognos för poänggränser och erforderlig poängtakt.</small></div></div><div class="panel"><div id="pointRadar"></div><div id="pointTargets" class="scroll"></div><p class="note">Intervallen visar 10:e–90:e percentilen för lagets poäng på respektive gränsplacering. Lika poäng kan avgöras av målskillnad; poänggränserna är inte garantier.</p></div></section><section id="historik" class="section"><div class="sectionhead"><div><h2>Prognoshistorik</h2><small>Sparade grundprognoser · inga påhittade historiska värden</small></div><select id="historyMetric" aria-label="Välj historikmått"><option value="top10">Topp 10</option><option value="top6">Topp 6</option><option value="promotion">Avancemang</option><option value="out">Play out</option><option value="mean">Slutpoäng</option></select></div><div class="panel"><div id="historyChart" class="loading">Prognosarkivet laddas.</div><div id="historyTable" class="scroll"></div><p class="note">En ny prognos sparas när matchdata eller modellversion ändras. Modelländringar kan påverka jämförbarheten.</p></div></section><section id="avancemang" class="section"><div class="sectionhead"><div><h2>Allsvenskt avancemang</h2><small>Grundprognos · båda serierna · 30 000 simulerade slutspel</small></div></div><div class="panel"><div class="big red" id="promotionHeadline">—</div><div id="promotionRows" class="loading">Prognosdata saknas eller hämtas.</div><p class="note" id="promotionNote">Sannolikhet från dagens läge, inte villkorad på slutspel.</p></div></section><section id="power" class="section"><div class="sectionhead"><div><h2>Power Ranking</h2><small>Motståndsjusterad offensiv och defensiv styrka. 100 = ligans referensnivå. Högre är bättre.</small></div></div><div class="panel scroll"><table><thead><tr><th>Plats</th><th class="name">Lag</th><th>Styrka</th><th>Offensiv</th><th>Defensiv</th><th>Trend (28 d)</th></tr></thead><tbody id="powerRows"></tbody></table><p class="note">Styrka = 100 × offensiv faktor / defensiv insläppsfaktor. Trend jämför med en modell som endast använder resultat före jämförelsedatumet.</p></div></section><section id="brytpunkt" class="section"><div class="sectionhead"><div><h2>Förändrad lagstyrka</h2><small>Alternativ modell med adaptiva brytpunkter i offensiv och defensiv styrka.</small></div></div><div class="panel"><div id="adaptiveContent" class="loading">Alternativ prognos hämtas.</div><p class="note">Grundprognosen är oförändrad. Den alternativa modellen gäller samtliga lag och väger samman den ordinarie modellen med möjliga brytpunkter. Stödgrader är modellberoende, inte statistiska bevis för en verklig förändring. Redan intjänade poäng och målskillnad ändras inte.</p></div></section><section id="fordelning" class="section"><div class="sectionhead"><h2>Slutplaceringar</h2></div><div class="grid"><article class="panel full"><h2>Sannolikhet per slutplacering</h2><small>Andel simuleringar för varje slutplacering. Håll över en stapel för exakt värde.</small><div class="barplot" id="rankplot"></div></article><article class="panel full"><h3>Trojas form</h3><div class="sub" id="formSummary"></div></article></div><div class="panel" style="margin-top:14px"><h3>Slutplacering – sannolikhetsmatris</h3><small>Varje rad summerar till ungefär 100 %. Mörkare rött = högre sannolikhet.</small><div class="scroll"><table id="matrix"></table></div></div></section><section id="omvarld" class="section"><div class="sectionhead"><div><h2>Övriga matchers påverkan</h2><small>Matcher de närmaste sju dagarna. Rangordnade efter skillnaden i Trojas topp 10-chans mellan ordinarie vinster för respektive lag.</small></div></div><div class="panel" id="impact"></div></section><section id="simulator" class="section"><div class="sectionhead"><div><h2>Simulering med valda matchutfall</h2><small>Lås ett eller flera matchutfall. Poängradar, slutplaceringar och övriga matchers påverkan räknas om på denna sida. Arkiverade prognoser och avancemangsprognosen är grundprognoser.</small></div></div><div class="grid"><div class="panel half"><div class="controls"><select id="simFilter" aria-label="Välj matcher i simulatorn"><option value="troja">Trojas matcher</option><option value="all">Hela serien</option></select><button id="reset">Nollställ</button></div><div id="scenarioList" class="scenario-list"></div></div><div class="panel half"><div class="eyebrow">Valt scenario</div><div class="big red" id="scTop">—</div><div class="sub">Chans att Troja blir topp 10</div><div class="divider"></div><div id="scenarioSummary"></div><p id="status" class="muted" aria-live="polite">Beräknar grundprognosen…</p><button class="primary" id="run">Beräkna scenario</button><div class="note">Grundprognosen och scenariot använder samma slumpfrö. Låsta resultat förändrar inte skattningen av lagstyrka.</div></div></div></section><section id="validering" class="section"><div class="sectionhead"><div><h2>Historisk validering</h2><small>Kronologisk testning på Hockeyettan 2025/26.</small></div></div><div class="panel"><div id="validationV05"></div><h3 style="margin-top:20px">Tidigare modell (v0.4)</h3><div id="validation" class="loading">Valideringsresultat hämtas.</div><p class="note">Matchvinnare inklusive förlängning och straffar. Varje testmatch prognostiseras med resultat från tidigare datum, efter minst fem spelade matcher för båda lagen. Lägre Brier score och log loss är bättre. Ingen optimering av formvikten mot testresultatet.</p><div id="calibration"></div><p class="note" id="validationInterpretation"></p></div></section><section id="metod" class="section"><div class="sectionhead"><div><h2>Modell och datakällor</h2></div></div><div class="panel model"><h3>Modellbeskrivning</h3><p>Version 0.5 skattar separata offensiva och defensiva faktorer från mål under ordinarie tid med iterativ, regulariserad Poissonmodell. Motståndets styrka justeras simultant. Matchvikten halveras efter 90 dagar; prior motsvarar två matcher. Hemma- och bortamålens basnivåer skattas från respektive series resultat. Framtida kortsiktig styrka tonas mot den oviktade skattningen. Vid oavgjort efter 60 minuter används målintensiteternas proportion som vinstsannolikhet. Vid otillgängliga periodresultat används äldre reservmodell.</p><p>Varje simulerad säsong innehåller en gemensam slumpmässig styrkeavvikelse per lag (normalfördelning, standardavvikelse 0,45 mål). Det ger korrelation mellan samma lags matcher. Efter alla återstående matcher används 3–2–1–0-poängsystemet och målskillnad för att sortera tabellen. 80 %-intervallet avser 10:e till 90:e percentilen, inte ett konfidensintervall för medelvärdet.</p><p><strong>Viktiga begränsningar:</strong> Halveringstid och regularisering har valts på 325 historiska matcher och testats separat på 324 matcher. Simuleringsbrus och framtida avklingning är fortfarande antaganden. Modellen har kalibrerats mot historiska mål och poängutfall, men saknar xG, skottstatistik, special teams, målvaktsdata, truppinformation och komplett modell för skiljeregler. Matchprognoser är villkorade på scenario när låsta utfall används. Data hämtas schemalagt från Swehockey; endast data som stämmer med tabellen accepteras. Matchprognoser är inte minut-för-minut-prognoser. Avancemangsmodellen använder båda grundserierna. Motståndarval och jämförelser av lagstyrka mellan serier är approximationer. Prognosarkivet startar vid första sparade körningen.</p><p>Källor: <a href="https://stats.swehockey.se/ScheduleAndResults/Standings/21044">Swehockey – officiell tabell</a> · <a href="https://stats.swehockey.se/ScheduleAndResults/Schedule/21044">officiellt spelschema</a> · <a href="https://www.hockeyettan.se/sa-spelas-hockeyettan/">Hockeyettans serieupplägg</a>. Formdata: <a href="https://matchkoll.com/ishockey/sverige/hockeyettan-sodra/resultat">MatchKoll</a> och <a href="https://stadiro.com/leagues/hockey/sweden/hockeyettan-sodra/results/">Stadiro</a>, kompletterade med <a href="https://www.hockeytabeller.se/hockeyettan/sodra/lag/tingsryds-aif">Hockeytabeller</a>. Dataavläsning 10 december 2026. Grundserien slutar 27 februari 2027.</p></div></section><footer><strong>trojaflow.</strong> · Oberoende statistik · <a href="./">Översikt</a></footer></main><script>
+'use strict';
+let teams=[['Karlskrona',19,43,32],['Borås',20,39,29],['Tranås',18,38,27],['Mariestad',17,35,30],['Halmstad',19,35,17],['Dalen',18,35,15],['Tingsryd',17,34,23],['Vita Hästen',17,34,13],['Huddinge',18,28,-3],['Boro/Vetlanda',19,26,-7],['Troja-Ljungby',18,25,-11],['Västervik',18,24,-7],['Kungälv',19,23,-26],['Hanviken',18,22,-7],['Grästorp',18,22,-21],['Tyringe',19,20,-13],['Mjölby',18,19,-6],['Grums',18,19,-8],['Mörrum',18,16,-26],['Nyköping',18,9,-51]].map(([name,gp,pts,gd],i)=>({name,gp,pts,gd,i,rank:i+1,rating:gd/(gp+8)}));
+
+let recentResults = [{"date":"2026-11-13","h":6,"a":16,"hg":6,"ag":3},{"date":"2026-11-18","h":4,"a":1,"hg":5,"ag":1},{"date":"2026-11-18","h":9,"a":12,"hg":2,"ag":3},{"date":"2026-11-18","h":13,"a":16,"hg":2,"ag":6},{"date":"2026-11-18","h":2,"a":3,"hg":4,"ag":0},{"date":"2026-11-20","h":18,"a":15,"hg":4,"ag":2},{"date":"2026-11-20","h":19,"a":6,"hg":0,"ag":1},{"date":"2026-11-20","h":7,"a":5,"hg":3,"ag":2},{"date":"2026-11-20","h":11,"a":16,"hg":3,"ag":6},{"date":"2026-11-20","h":10,"a":17,"hg":2,"ag":1},{"date":"2026-11-21","h":1,"a":13,"hg":4,"ag":3},{"date":"2026-11-21","h":3,"a":0,"hg":2,"ag":3},{"date":"2026-11-22","h":12,"a":13,"hg":1,"ag":7},{"date":"2026-11-22","h":17,"a":0,"hg":2,"ag":1},{"date":"2026-11-22","h":14,"a":19,"hg":4,"ag":1},{"date":"2026-11-22","h":15,"a":10,"hg":0,"ag":3},{"date":"2026-11-22","h":8,"a":5,"hg":1,"ag":3},{"date":"2026-11-22","h":9,"a":2,"hg":3,"ag":4},{"date":"2026-11-22","h":4,"a":7,"hg":2,"ag":1},{"date":"2026-11-22","h":18,"a":6,"hg":3,"ag":2},{"date":"2026-11-25","h":7,"a":1,"hg":2,"ag":3},{"date":"2026-11-25","h":5,"a":14,"hg":2,"ag":3},{"date":"2026-11-25","h":16,"a":9,"hg":3,"ag":5},{"date":"2026-11-25","h":15,"a":12,"hg":0,"ag":2},{"date":"2026-11-27","h":14,"a":18,"hg":5,"ag":4},{"date":"2026-11-27","h":10,"a":3,"hg":0,"ag":4},{"date":"2026-11-27","h":0,"a":15,"hg":7,"ag":0},{"date":"2026-11-27","h":2,"a":11,"hg":4,"ag":2},{"date":"2026-11-27","h":1,"a":6,"hg":5,"ag":3},{"date":"2026-11-27","h":8,"a":4,"hg":4,"ag":2},{"date":"2026-11-28","h":16,"a":7,"hg":2,"ag":3},{"date":"2026-11-28","h":13,"a":4,"hg":3,"ag":1},{"date":"2026-11-29","h":5,"a":0,"hg":4,"ag":3},{"date":"2026-11-29","h":3,"a":9,"hg":6,"ag":1},{"date":"2026-11-29","h":10,"a":19,"hg":4,"ag":2},{"date":"2026-11-29","h":11,"a":17,"hg":4,"ag":2},{"date":"2026-12-02","h":12,"a":15,"hg":1,"ag":2},{"date":"2026-12-02","h":4,"a":3,"hg":4,"ag":1},{"date":"2026-12-02","h":1,"a":7,"hg":4,"ag":0},{"date":"2026-12-02","h":18,"a":2,"hg":1,"ag":5},{"date":"2026-12-04","h":11,"a":14,"hg":1,"ag":4},{"date":"2026-12-04","h":2,"a":8,"hg":4,"ag":1},{"date":"2026-12-04","h":15,"a":1,"hg":2,"ag":3},{"date":"2026-12-04","h":17,"a":5,"hg":1,"ag":3},{"date":"2026-12-04","h":9,"a":18,"hg":3,"ag":1},{"date":"2026-12-04","h":0,"a":6,"hg":4,"ag":3},{"date":"2026-12-05","h":13,"a":10,"hg":0,"ag":4},{"date":"2026-12-06","h":5,"a":16,"hg":5,"ag":2},{"date":"2026-12-06","h":17,"a":11,"hg":3,"ag":0},{"date":"2026-12-06","h":0,"a":9,"hg":6,"ag":4},{"date":"2026-12-06","h":3,"a":12,"hg":4,"ag":1},{"date":"2026-12-06","h":19,"a":4,"hg":1,"ag":4},{"date":"2026-12-06","h":8,"a":10,"hg":2,"ag":3},{"date":"2026-12-09","h":16,"a":8,"hg":2,"ag":5},{"date":"2026-12-09","h":14,"a":15,"hg":1,"ag":3},{"date":"2026-12-09","h":12,"a":19,"hg":6,"ag":2},{"date":"2026-12-09","h":17,"a":1,"hg":5,"ag":2},{"date":"2026-12-09","h":4,"a":0,"hg":2,"ag":1}];
+const legacyFormWeight=.65, formHalfLife=3, formDecayDays=35;
+function calculateForm(){for(const t of teams){
+  const recent=recentResults.filter(g=>g.h===t.i||g.a===t.i).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5);
+  let num=0,den=0,gd=0,wins=0;
+  recent.forEach((g,k)=>{
+    const home=g.h===t.i,opp=teams[home?g.a:g.h],margin=home?g.hg-g.ag:g.ag-g.hg;
+    const expected=5.6*Math.tanh((t.rating-opp.rating+(home?.45:-.45))/5.6);
+    const residual=Math.max(-5,Math.min(5,margin-expected)),w=Math.pow(2,-k/formHalfLife);
+    num+=w*residual;den+=w;gd+=margin;if(margin>0)wins++;
+  });
+  t.form=den?num/den:0;t.formGD=gd;t.formWins=wins;t.formN=recent.length;
+  t.formDelta=legacyFormWeight*t.form*(recent.length/5);
+}}
+
+const raw=`
+12-11 KL DN HC GE AM OQ
+12-12 CH TB PR NS
+12-13 GR LF JD IS
+12-16 QM KC TD GJ HO FI
+12-17 PA
+12-18 RN CE OG SK LH DF
+12-19 IT BQ
+12-28 NI TH EK QC BF MR PG JL AS DO
+12-29 FB
+12-30 GP LJ SA OD IN HT KE CQ RM
+01-03 QG FR HE NL JI BS DK TO CP
+01-06 AQ OB SJ GK ID EC NH ML
+01-08 CG HR BJ FM
+01-09 EI DP AT
+01-10 KI RP ST QN
+01-13 LB OK MQ PS
+01-15 DE CR GF BL KM NA
+01-16 IA PT
+01-17 JR GT QL SO HD FE
+01-20 LP MA
+01-22 CS JF IQ LD KB ON
+01-23 RG AH
+01-24 DG SH EO MC NF TK
+01-27 FT RQ KP GS
+01-29 SE AL BD OF HJ PI
+01-30 GI KN
+01-31 EN CJ OA TR QD HM
+02-03 NT MO IC DR EP
+02-05 QP FH LS JA RK EG DC
+02-06 NB TM
+02-07 SF JQ OL IB
+02-10 PJ CN AK
+02-12 LI QS BT CF JE HG
+02-13 NM AR
+02-14 IM SR TL OH FD GB
+02-17 JO ET PF KQ
+02-19 MH QB LC GA
+02-20 IO PN SD RE
+02-21 GN HK MJ FL AD
+02-24 OR EM HI AC BP TQ JK
+02-27 MS DT KF LG PH RI NJ CO BA QE
+`;
+let games=raw.trim().split('\n').flatMap(line=>{const [date,...pairs]=line.split(' ');return pairs.map(p=>({date:(date.startsWith('12')?'2026':'2027')+'-'+date,h:p.charCodeAt(0)-65,a:p.charCodeAt(1)-65}))}).map((g,i)=>({...g,i}));let asOf='2026-12-10',updatedAt=null;const T=10,N=20000,colors=['#316c58','#88a99a','#92948d','#b51e31'],zn=['Direkt till åttondelsfinal','Play in','Ingen efterserie','Play out'];const $=id=>document.getElementById(id);const pct=n=>Math.round(n*100)+' %';const dec=n=>n.toLocaleString('sv-SE',{minimumFractionDigits:1,maximumFractionDigits:1});const datefmt=d=>new Date(d+'T12:00:00').toLocaleDateString('sv-SE',{day:'numeric',month:'short'});const zone=r=>r<6?0:r<10?1:r<16?2:3;const tg=g=>g.h===T||g.a===T;const locks={};let baseline,current;
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}function normal(r){return Math.sqrt(-2*Math.log(Math.max(1e-12,r())))*Math.cos(2*Math.PI*r())}function poisson(l){let a=[Math.exp(-l)];for(let i=1;i<25;i++)a.push(a[i-1]*l/i);return a}const cache=[];for(let j=0;j<=120;j++){let d=(j-60)/10,lh=5.6/(1+Math.exp(-2*d/5.6)),la=5.6-lh,ph=poisson(lh),pa=poisson(la),p=Array(4).fill(0),m=[[],[],[],[]];let overtime=1/(1+Math.exp(-d/2.5));const dif=Array(49).fill(0);for(let h=0;h<25;h++)for(let a=0;a<25;a++)dif[h-a+24]+=ph[h]*pa[a];for(let k=-24;k<=24;k++){let mass=dif[k+24];if(k>0){p[0]+=mass;m[0].push([k,p[0]])}else if(k<0){p[3]+=mass;m[3].push([k,p[3]])}else{p[1]=mass*overtime;p[2]=mass*(1-overtime);m[1]=[[1,p[1]]];m[2]=[[-1,p[2]]]}}for(let k=0;k<4;k++)m[k]=m[k].map(([d,c])=>[d,c/p[k]]);cache.push({p,m})}const params=d=>cache[Math.max(0,Math.min(120,Math.round(d*10)+60))];const homePts=[3,2,1,0];
+// Trojaflow 0.5: time-weighted, regularized attack/defence Poisson model.
+const MODEL={halfLife:90,prior:2,home:1.10,noise:.45};
+function regulation(g){
+ const periods=[...(g.venue||'').matchAll(/(\d+)\s*-\s*(\d+)/g)];
+ if(periods.length<3)return null;
+ const h=periods.slice(0,3).reduce((a,p)=>a+Number(p[1]),0),a=periods.slice(0,3).reduce((a,p)=>a+Number(p[2]),0);
+ if(h===a&&Math.abs(g.hg-g.ag)===1)return [h,a,g.hg>g.ag?1:2];
+ if(h===g.hg&&a===g.ag&&h!==a)return [h,a,h>a?0:3];
+ return null;
+}
+function fitStrength(data,date,opt=MODEL){
+ const n=data.teams.length,day=Date.parse(date),prior=opt.prior,rows=[];
+ let hg=0,ag=0,wtotal=0;
+ for(const g of data.recentResults){
+  const reg=regulation(g);if(!reg)continue;
+  const age=Math.max(0,(day-Date.parse(g.date))/86400000),w=Number.isFinite(opt.halfLife)?Math.pow(2,-age/opt.halfLife):1;
+  rows.push({h:g.h,a:g.a,hg:reg[0],ag:reg[1],w});hg+=w*reg[0];ag+=w*reg[1];wtotal+=w;
+ }
+ const baseH=(hg+12*2.9)/(wtotal+12),baseA=(ag+12*2.6)/(wtotal+12);
+ const attack=Array(n).fill(1),defence=Array(n).fill(1);
+ for(let iter=0;iter<12;iter++){
+  let num=Array(n).fill(prior*(baseH+baseA)/2),den=[...num];
+  for(const g of rows){const {h,a,w}=g;num[h]+=w*g.hg;num[a]+=w*g.ag;den[h]+=w*baseH*defence[a];den[a]+=w*baseA*defence[h]}
+  for(let i=0;i<n;i++)attack[i]=Math.max(.25,Math.min(3,num[i]/den[i]));
+  num=Array(n).fill(prior*(baseH+baseA)/2);den=[...num];
+  for(const g of rows){const {h,a,w}=g;num[h]+=w*g.ag;num[a]+=w*g.hg;den[h]+=w*baseA*attack[a];den[a]+=w*baseH*attack[h]}
+  for(let i=0;i<n;i++)defence[i]=Math.max(.25,Math.min(3,num[i]/den[i]));
+ }
+ return {attack,defence,baseH,baseA,n:rows.length};
+}
+const goalCache=new Map();
+function goalParams(lh,la){
+ const h=Math.max(1,Math.min(80,Math.round(lh*10))),a=Math.max(1,Math.min(80,Math.round(la*10))),key=h*100+a;
+ if(goalCache.has(key))return goalCache.get(key);
+ lh=h/10;la=a/10;
+ const ph=poisson(lh),pa=poisson(la),p=[0,0,0,0],m=[[],[],[],[]],dif=Array(49).fill(0);
+ for(let i=0;i<25;i++)for(let j=0;j<25;j++)dif[i-j+24]+=ph[i]*pa[j];
+ const ot=lh/(lh+la);
+ for(let k=-24;k<=24;k++){let mass=dif[k+24];if(k>0){p[0]+=mass;m[0].push([k,p[0]])}else if(k<0){p[3]+=mass;m[3].push([k,p[3]])}else{p[1]=mass*ot;p[2]=mass*(1-ot);m[1]=[[1,p[1]]];m[2]=[[-1,p[2]]]}}
+ const total=p.reduce((a,b)=>a+b,0);for(let k=0;k<4;k++)m[k]=m[k].map(([d,c])=>[d,c/p[k]]);
+ const result={p:p.map(x=>x/total),m};goalCache.set(key,result);return result;
+}
+function makeRatings(data,date,opt=MODEL){
+ const fast=fitStrength(data,date,opt),slow=fitStrength(data,date,{...opt,halfLife:Infinity});
+ return data.teams.map((t,i)=>({...t,attack:fast.attack[i],defence:fast.defence[i],slowAttack:slow.attack[i],slowDefence:slow.defence[i],baseH:fast.baseH,baseA:fast.baseA,power:100*fast.attack[i]/fast.defence[i],formDelta:(fast.attack[i]-fast.defence[i]-slow.attack[i]+slow.defence[i])*(fast.baseH+fast.baseA)/2}));
+}
+function pairRates(h,a,decay=1,noise=0,home=true){
+ const blend=(v,s)=>s*Math.pow(v/s,decay),ha=blend(h.attack,h.slowAttack),hd=blend(h.defence,h.slowDefence),aa=blend(a.attack,a.slowAttack),ad=blend(a.defence,a.slowDefence);
+ const baseH=home?(h.baseH+a.baseH)/2:(h.baseA+a.baseA)/2,baseA=home?(h.baseA+a.baseA)/2:(h.baseH+a.baseH)/2;
+ return [baseH*ha*ad*Math.exp(noise/5.6),baseA*aa*hd*Math.exp(-noise/5.6)];
+}
+function gameParams(h,a,decay=1,noise=0,home=true){return goalParams(...pairRates(h,a,decay,noise,home))}
+function strengthDecay(date,ref,opt=MODEL){return Number.isFinite(opt.halfLife)?Math.pow(2,-Math.max(0,(Date.parse(date)-Date.parse(ref))/86400000)/opt.halfLife):1}
+
+const CALIBRATION={
+  "chosen": {
+    "halfLife": 90,
+    "prior": 2
+  },
+  "train": [
+    {
+      "opt": {
+        "halfLife": 90,
+        "prior": 2
+      },
+      "n": 325,
+      "brier": 0.1826136391132921,
+      "log": 0.5400714005561326,
+      "brier4": 0.501205402904504,
+      "log4": 0.9361676666596069,
+      "correct": 0.72
+    },
+    {
+      "opt": {
+        "halfLife": 180,
+        "prior": 2
+      },
+      "n": 325,
+      "brier": 0.18313677016247779,
+      "log": 0.5411960299416279,
+      "brier4": 0.5017586649175289,
+      "log4": 0.9369869366482695,
+      "correct": 0.7184615384615385
+    },
+    {
+      "opt": {
+        "halfLife": null,
+        "prior": 2
+      },
+      "n": 325,
+      "brier": 0.18393575702036577,
+      "log": 0.5429263027211529,
+      "brier4": 0.5025045129091616,
+      "log4": 0.9382430686662343,
+      "correct": 0.7107692307692308
+    },
+    {
+      "opt": {
+        "halfLife": 45,
+        "prior": 2
+      },
+      "n": 325,
+      "brier": 0.18368911993977988,
+      "log": 0.5429993942650004,
+      "brier4": 0.5034225670510375,
+      "log4": 0.9390470165613669,
+      "correct": 0.7061538461538461
+    },
+    {
+      "opt": {
+        "halfLife": null,
+        "prior": 5
+      },
+      "n": 325,
+      "brier": 0.1848847395040474,
+      "log": 0.5453879977989946,
+      "brier4": 0.5049243187954735,
+      "log4": 0.941851756102828,
+      "correct": 0.7107692307692308
+    }
+  ],
+  "test": {
+    "n": 324,
+    "brier": 0.17919973446643653,
+    "log": 0.5377132446277857,
+    "correct": 0.7391975308641975,
+    "brier4": 0.5390870470143441,
+    "log4": 1.0256640096185519,
+    "goalRMSE": 1.8839630982230133,
+    "bins": [
+      {
+        "n": 13,
+        "p": 0.08153275265053966,
+        "w": 0.15384615384615385
+      },
+      {
+        "n": 27,
+        "p": 0.15538989079780072,
+        "w": 0.14814814814814814
+      },
+      {
+        "n": 33,
+        "p": 0.24934969815260397,
+        "w": 0.18181818181818182
+      },
+      {
+        "n": 29,
+        "p": 0.34572108044057376,
+        "w": 0.3793103448275862
+      },
+      {
+        "n": 30,
+        "p": 0.4389534061467092,
+        "w": 0.36666666666666664
+      },
+      {
+        "n": 45,
+        "p": 0.5541514146219518,
+        "w": 0.5555555555555556
+      },
+      {
+        "n": 39,
+        "p": 0.6536876191708644,
+        "w": 0.6923076923076923
+      },
+      {
+        "n": 36,
+        "p": 0.7487142918807574,
+        "w": 0.6666666666666666
+      },
+      {
+        "n": 48,
+        "p": 0.8488044658569668,
+        "w": 0.8958333333333334
+      },
+      {
+        "n": 24,
+        "p": 0.9380702682602086,
+        "w": 0.9166666666666666
+      }
+    ]
+  },
+  "baseline": {
+    "n": 324,
+    "brier": 0.18031605694165412,
+    "log": 0.5402687493667077,
+    "correct": 0.7330246913580247,
+    "brier4": 0.5383775643929368,
+    "log4": 1.0243929800186247,
+    "goalRMSE": 1.8565257935403476,
+    "bins": [
+      {
+        "n": 1,
+        "p": 0.07279675669797873,
+        "w": 1
+      },
+      {
+        "n": 21,
+        "p": 0.15400072326835476,
+        "w": 0.09523809523809523
+      },
+      {
+        "n": 33,
+        "p": 0.2500581821249264,
+        "w": 0.12121212121212122
+      },
+      {
+        "n": 37,
+        "p": 0.3484959072303958,
+        "w": 0.2972972972972973
+      },
+      {
+        "n": 31,
+        "p": 0.43787411473129323,
+        "w": 0.3870967741935484
+      },
+      {
+        "n": 59,
+        "p": 0.5529255082442167,
+        "w": 0.5423728813559322
+      },
+      {
+        "n": 50,
+        "p": 0.6543768760198881,
+        "w": 0.68
+      },
+      {
+        "n": 42,
+        "p": 0.7541461175467982,
+        "w": 0.7380952380952381
+      },
+      {
+        "n": 38,
+        "p": 0.8432619477341555,
+        "w": 0.9736842105263158
+      },
+      {
+        "n": 12,
+        "p": 0.9214969187696594,
+        "w": 0.9166666666666666
+      }
+    ]
+  },
+  "trainingSeries": "18270",
+  "testSeries": "18271",
+  "target": "four point outcomes; log loss minimization",
+  "grid": {
+    "halfLife": [
+      21,
+      45,
+      90,
+      180,
+      null
+    ],
+    "prior": [
+      2,
+      5,
+      8,
+      15,
+      25
+    ]
+  }
+};
+let modern=false;
+function fitCurrent(){modern=recentResults.filter(g=>regulation(g)).length>=teams.length*5;if(modern)teams=makeRatings({teams,recentResults},asOf)}
+function simulate(fixed={},n=N){const r=rng(332026),rank=teams.map(()=>Array(20).fill(0)),point=teams.map(()=>Array(115).fill(0)),sum=teams.map(()=>0),outcomes=games.map(()=>[0,0,0,0]),qual=games.map(()=>[0,0,0,0]),res=new Uint8Array(games.length),cutoffs=[[],[],[]],joint=Array.from({length:115},()=>[0,0,0,0]),decays=games.map(g=>strengthDecay(g.date,asOf)),rates=modern?games.map((g,i)=>pairRates(teams[g.h],teams[g.a],decays[i])):null;for(let s=0;s<n;s++){let pts=teams.map(t=>t.pts),gd=teams.map(t=>t.gd),noise=teams.map(()=>MODEL.noise*normal(r)),factors=noise.map(x=>Math.exp(x/5.6)),str=teams.map((t,i)=>t.rating+noise[i]),tie=teams.map(()=>r());for(let i=0;i<games.length;i++){const {h,a}=games[i];let decay=decays[i], {p,m}=modern?goalParams(rates[i][0]*factors[h]/factors[a],rates[i][1]*factors[a]/factors[h]):params(str[h]-str[a]+.45+Math.pow(2,-Math.max(0,(Date.parse(games[i].date)-Date.parse(asOf))/86400000)/formDecayDays)*(teams[h].formDelta-teams[a].formDelta)),u=r(),v=r(),k=u<p[0]?0:u<p[0]+p[1]?1:u<p[0]+p[1]+p[2]?2:3;if(Object.hasOwn(fixed,i))k=+fixed[i];res[i]=k;outcomes[i][k]++;let margins=m[k],margin=margins[margins.length-1][0];for(let q=0;q<margins.length;q++)if(v<=margins[q][1]){margin=margins[q][0];break}pts[h]+=homePts[k];pts[a]+=3-homePts[k];gd[h]+=margin;gd[a]-=margin}const order=teams.map(t=>t.i).sort((a,b)=>pts[b]-pts[a]||gd[b]-gd[a]||tie[b]-tie[a]);for(let i=0;i<20;i++){let t=order[i];rank[t][i]++;point[t][pts[t]]++;sum[t]+=pts[t]}[5,9,15].forEach((k,i)=>cutoffs[i].push(pts[order[k]]));const j=joint[pts[T]],tr=order.indexOf(T);j[0]++;if(tr<6)j[1]++;if(tr<10)j[2]++;if(tr<16)j[3]++;if(tr<10)for(let i=0;i<games.length;i++)qual[i][res[i]]++}return {n,rank,point,sum,outcomes,qual,cutoffs,joint}}
+function stats(s,i){let a=s.rank[i],tot=(x,y)=>a.slice(x,y).reduce((p,v)=>p+v,0)/s.n,quant=q=>{let c=0;for(let j=0;j<s.point[i].length;j++){c+=s.point[i][j];if(c>=s.n*q)return j}return 114};return {i,mean:s.sum[i]/s.n,top6:tot(0,6),top10:tot(0,10),out:tot(16,20),zones:[tot(0,6),tot(6,10),tot(10,16),tot(16,20)],lo:quant(.1),hi:quant(.9)}}
+function probability(s,i){return s.outcomes[i].map(x=>x/s.n)}function effect(s,i){let a=s.outcomes[i],q=s.qual[i];if(!a[0]||!a[3])return null;let home=q[0]/a[0],away=q[3]/a[3];return {value:Math.abs(home-away),home,away,better:home>=away?'h':'a'}}function legend(vals,names=zn,c=colors){return '<div class="legend">'+vals.map((v,i)=>`<div class="leg"><span class="swatch" style="background:${c[i]}"></span>${names[i]} <b>${pct(v)}</b></div>`).join('')+'</div>'}function track(vals,c=colors){return '<div class="track">'+vals.map((v,i)=>`<span style="width:${v*100}%;background:${c[i]}"></span>`).join('')+'</div>'}function name(g){return teams[g.h].name+' – '+teams[g.a].name}function matchLabel(g){return tg(g)?teams[g.h===T?g.a:g.h].name+(g.h===T?", hemma":", borta"):name(g)}function pp(x){return dec(x*100)+' pp'}
+function render(s){const t=stats(s,T),b=stats(baseline,T);if($('formSummary'))$('formSummary').textContent=teams[T].formWins+' vinster på '+teams[T].formN+' matcher · Målskillnad '+(teams[T].formGD>=0?'+':'')+teams[T].formGD+' · Formjustering '+(teams[T].formDelta>=0?'+':'')+dec(teams[T].formDelta)+' mål/match';if($('top10')){$('top10').textContent=pct(t.top10);$('topdelta').textContent=Object.keys(locks).length?'Mot grundprognos: '+(t.top10>=b.top10?'+':'')+pp(t.top10-b.top10):'Grundprognos';$('mean').textContent=dec(t.mean);$('interval').textContent='80 % intervall: '+t.lo+'–'+t.hi+' p';$('zones').innerHTML=track(t.zones)+legend(t.zones);}let rank=s.rank[T].map(x=>x/s.n),mx=Math.max(...rank,.01);if($('rankplot'))$('rankplot').innerHTML=rank.map((x,i)=>`<div class="barcol" title="Plats ${i+1}: ${dec(x*100)} %" style="--h:${x/mx*82}%"><span class="val">${x>.015?pct(x):''}</span><div class="bar" style="height:${x/mx*82}%;background:${colors[zone(i)]}"></div><span class="lab">${i+1}</span></div>`).join('');if($('ranklegend'))$('ranklegend').innerHTML=legend(t.zones);let g=games.find(tg);if($('next')){if(g){let p=probability(s,g.i),e=effect(s,g.i);if(g.a===T)p=[...p].reverse();$('next').innerHTML=`${track(p,['#b51e31','#e5a0a8','#a6b0bd','#586674'])}${legend(p,['Troja 3 p','Troja 2 p','Troja 1 p','Troja 0 p'],['#b51e31','#e5a0a8','#a6b0bd','#586674'])}<div class="divider"></div><div class="sub">Trojas förväntade poäng</div><strong>${dec(p[0]*3+p[1]*2+p[2])}</strong>`;$('leverage').textContent=e?pp(e.value):'Låst';}else{$('next').textContent='Inga återstående grundseriematcher.';$('leverage').textContent='—';}}if($('scTop')){$('scTop').textContent=pct(t.top10);$('scenarioSummary').innerHTML=`<p><strong>${Object.keys(locks).length} låsta matcher</strong> · Grundprognos ${pct(b.top10)}</p>${track(t.zones)}${legend(t.zones)}<p>Förväntad slutpoäng: <strong>${dec(t.mean)}</strong> (${t.lo}–${t.hi})</p>`;}renderMatches();renderTable();renderImpact();renderPointRadar(s);renderPower();}
+function renderMatches(){if(!current||!$('matches'))return;let s=current,all=$('matchFilter').value==='all';$('matches').innerHTML=games.filter(g=>all||tg(g)).map(g=>{let p=probability(s,g.i),e=effect(s,g.i),focus=tg(g)?T:g.h,q=focus===g.h?p:[...p].reverse(),ex=q.reduce((a,v,i)=>a+v*homePts[i],0);return `<tr${tg(g)?' class="troja"':''}><td>${datefmt(g.date)}</td><td class="name">${matchLabel(g)}${Object.hasOwn(locks,g.i)?' · låst':''}</td>${q.map(v=>`<td>${pct(v)}</td>`).join('')}<td>${tg(g)?dec(ex):'—'}</td><td>${e?pp(e.value):'—'}</td></tr>`}).join('')}
+function renderTable(){if(!current)return;let a=teams.map(t=>({...t,...stats(current,t.i)})),order=[...a].sort((a,b)=>b.mean-a.mean);let by=$('sortTable')?.value||'mean';a.sort((a,b)=>by==='current'?a.rank-b.rank:b[by]-a[by]);if($('standings'))$('standings').innerHTML=a.map(t=>{let k=order.findIndex(z=>z.i===t.i)+1;return `<tr class="${t.i===T?'troja ':''}${[6,10,16].includes(k)&&by==='mean'?'cut':''}"><td>${k}</td><td class="name">${t.name}</td><td>${t.rank}</td><td>${t.pts}</td><td><strong>${dec(t.mean)}</strong></td><td>${pct(t.top6)}</td><td>${pct(t.top10)}</td><td>${pct(t.out)}</td></tr>`}).join('');if($('matrix'))$('matrix').innerHTML='<thead><tr><th class="name">Lag</th>'+Array.from({length:20},(_,i)=>`<th>${i+1}</th>`).join('')+'</tr></thead><tbody>'+order.map(t=>`<tr class="${t.i===T?'troja':''}"><td class="name">${t.name}</td>`+current.rank[t.i].map((x,i)=>{let p=x/current.n;return `<td class="heat" title="${t.name}, plats ${i+1}: ${dec(p*100)} %" style="background:rgba(181,30,49,${Math.min(.94,p*1.8)});color:${p>.34?'white':'inherit'}">${p>=.005?Math.round(p*100):'·'}</td>`}).join('')+'</tr>').join('')+'</tbody>'}
+function renderImpact(){if(!current||!$('impact'))return;let a=games.filter(g=>!tg(g)&&g.date>=asOf&&g.date<=new Date(Date.parse(asOf)+7*86400000).toISOString().slice(0,10)).map(g=>({g,e:effect(current,g.i)})).filter(x=>x.e).sort((a,b)=>b.e.value-a.e.value);$('impact').innerHTML=a.slice(0,8).map(({g,e})=>`<div class="impact"><div class="impact-top"><strong>${datefmt(g.date)} · ${name(g)}</strong><strong class="red">${pp(e.value)}</strong></div><small>Högst topp 10-sannolikhet vid vinst för ${teams[g[e.better]].name} · Topp 10 vid hemmavinst ${pct(e.home)}, bortavinst ${pct(e.away)}</small><div class="impactbar"><i style="width:${100*e.value/Math.max(a[0].e.value,.001)}%"></i></div></div>`).join('')||'Inga olåsta matcher i perioden.'}
+function renderLocks(){if(!$('scenarioList'))return;let all=$('simFilter').value==='all';$('scenarioList').innerHTML=games.filter(g=>all||tg(g)).map(g=>`<div class="scenario-row"><div><strong>${matchLabel(g)}</strong><small>${datefmt(g.date)}</small></div><select data-game="${g.i}" aria-label="Resultat ${name(g)} ${datefmt(g.date)}"><option value="">Ej låst</option>${['Hemma 3 p','Hemma 2 p','Borta 2 p','Borta 3 p'].map((l,i)=>`<option value="${i}" ${locks[g.i]===i?'selected':''}>${l}</option>`).join('')}</select></div>`).join('');$('scenarioList').querySelectorAll('select').forEach(el=>el.addEventListener('change',()=>{let i=+el.dataset.game;if(el.value==='')delete locks[i];else locks[i]=+el.value;$('status').textContent='Ändrat scenario – tryck Beräkna scenario.'}))}
+function run(){ $('status').textContent='Simulerar 20 000 säsonger…';$('run').disabled=true;setTimeout(()=>{current=Object.keys(locks).length?simulate(locks):baseline;render(current);$('status').textContent='Beräkningen klar · '+N.toLocaleString('sv-SE')+' simuleringar.';$('run').disabled=false},20)}
+function init(){calculateForm();fitCurrent();renderMetadata();renderCalibrationV05();renderLocks();$('matchFilter')?.addEventListener('change',renderMatches);$('sortTable')?.addEventListener('change',renderTable);$('simFilter')?.addEventListener('change',renderLocks);$('run')?.addEventListener('click',run);$('reset')?.addEventListener('click',()=>{Object.keys(locks).forEach(k=>delete locks[k]);renderLocks();run()});setTimeout(()=>{baseline=simulate();current=baseline;render(current);if($('status'))$('status').textContent='Grundprognos klar · '+N.toLocaleString('sv-SE')+' simuleringar.'},20)}
+
+function renderMetadata(){
+ const t=teams[T],g=games.find(tg);
+ if($('currentRank')){$('currentRank').textContent=t.rank+':'+([1,2].includes(t.rank)?'a':'e');$('currentRecord').textContent=t.pts+' p · '+t.gp+' spelade';}
+ $('remainingCount').textContent=games.length+' matcher kvar i serien';
+ if($('filterTroja')){$('filterTroja').textContent='Trojas '+games.filter(tg).length+' matcher';$('filterAll').textContent='Alla '+games.length+' matcher';}
+ $('dataTime').textContent=updatedAt?'Senast hämtat: '+new Date(updatedAt).toLocaleString('sv-SE',{timeZone:'Europe/Stockholm'}):'Reservdata: 10 december 2026.';
+ $('dataStatus').textContent=updatedAt?(Date.now()-Date.parse(updatedAt)>7200000?'Data äldre än 2 timmar':'Automatisk datainsamling'):'Automatisk källa ej tillgänglig · reservdata';if(!modern)$('dataStatus').textContent+=' · äldre reservmodell';
+ if($('nextTitle')){$('nextTitle').textContent=g?matchLabel(g):'Grundserien avslutad';
+ $('nextDate').textContent=g?[datefmt(g.date),g.time,g.venue].filter(Boolean).join(' · '):'';
+ $('nextTeams').textContent='';}
+}
+function acceptData(x){
+ if(x.version!==1||x.series!=='21044'||!Array.isArray(x.teams)||x.teams.length!==20||!Array.isArray(x.games)||!Array.isArray(x.recentResults)||x.played+x.games.length!==380||x.played!==x.recentResults.length||!x.asOf||!x.updatedAt)throw Error('Ogiltig data');
+ if(x.teams.some((t,i)=>t.i!==i||!Number.isInteger(t.gp)||!Number.isInteger(t.pts)||!Number.isInteger(t.gd)||!Number.isInteger(t.rank)))throw Error('Ogiltiga lag');
+ teams=teams.map((t,i)=>({...t,...x.teams[i],rating:x.teams[i].gd/(x.teams[i].gp+8)}));
+ games=x.games.map((g,i)=>({...g,i}));recentResults=x.recentResults;asOf=x.asOf;updatedAt=x.updatedAt;
+}
+async function boot(){
+ try{
+  const c=new AbortController();const timer=setTimeout(()=>c.abort(),8000);
+  try{const u='https://raw.githubusercontent.com/andyCDN/Troja/main/data/season.json?ts='+Date.now();const res=await fetch(u,{cache:'no-store',signal:c.signal});if(!res.ok)throw Error('HTTP '+res.status);acceptData(await res.json())}finally{clearTimeout(timer)}
+ }catch(e){console.warn('Trojaflow: reservdata används',e)}
+ init();
+}
+
+
+let analytics=null;
+const percent1=x=>(x*100).toLocaleString('sv-SE',{minimumFractionDigits:1,maximumFractionDigits:1})+' %';
+const rarePct=x=>x===0?'0 %':(x*100).toLocaleString('sv-SE',{minimumFractionDigits:x<.001?3:x<.01?2:1,maximumFractionDigits:x<.001?3:x<.01?2:1})+' %';
+function wilson(k,n){const p=k/n,z=1.96,den=1+z*z/n,mid=(p+z*z/(2*n))/den,half=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n))/den;return [Math.max(0,mid-half),Math.min(1,mid+half)]}
+const score3=x=>x.toLocaleString('sv-SE',{minimumFractionDigits:3,maximumFractionDigits:3});
+function renderAdaptive(){if(!$('adaptiveContent'))return;
+ const a=analytics?.adaptive;if(!a||analytics.modelVersion!=='0.5'){$('adaptiveContent').textContent='Ingen alternativ prognos tillgänglig.';return}const t=a.team,c=a.calibration,b=a.base,v=a.alternative,pr=x=>percent1(x),win=p=>p?pr(p[0]+p[1]):'—',stale=updatedAt&&a.played!==380-games.length;
+ const rows=[['Topp 10',pr(b.top10),pr(v.top10)],['Topp 6',pr(b.top6),pr(v.top6)],['Play out',pr(b.out),pr(v.out)],['Slutpoäng',dec(b.mean),dec(v.mean)],['Vinst: '+(a.next||'—'),win(a.baseNext),win(a.altNext)],['Power Ranking-index',dec(t.basePower),dec(t.power)]];
+ $('adaptiveContent').className='';$('adaptiveContent').innerHTML=(stale?'<p class="note">Alternativet bygger på en äldre dataversion.</p>':'')+'<div class="scroll"><table><thead><tr><th>Prognos</th><th>Grundmodell</th><th>Med brytpunkt</th></tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div><h3 style="margin-top:16px">Stöd för förändring</h3><div class="scroll"><table><thead><tr><th></th><th>Modellens stödgrad</th><th>Mest stödda datum*</th></tr></thead><tbody><tr><td>Offensiv</td><td>'+pr(t.changeAttack)+'</td><td>'+(t.changeAttackDate?datefmt(t.changeAttackDate):'—')+'</td></tr><tr><td>Defensiv</td><td>'+pr(t.changeDefence)+'</td><td>'+(t.changeDefenceDate?datefmt(t.changeDefenceDate):'—')+'</td></tr></tbody></table></div><p class="note">* Villkorat på att en brytpunkt finns. Historiskt test: fyrvägs-log loss '+score3(c.test.log4)+' för brytpunktsmodellen mot '+score3(c.baseline.log4)+' för grundmodellen. Därför visas modellen separat. 48 kombinationer prövades på 325 träningsmatcher, därefter test på 324 matcher i den andra serien.</p>';
+}
+function renderAnalytics(){
+ renderAdaptive();
+ const a=analytics,p=a.promotion,v=a.validation;if($('promotionMini')){const valid=a.modelVersion==='0.5'&&(!updatedAt||a.history.at(-1)?.played===380-games.length);$('promotionMini').textContent=valid?(p.counts[4]===0?'0 av '+p.n.toLocaleString('sv-SE'):rarePct(p.probabilities[4])):'—';return;}if(a.modelVersion!=='0.5'){$('promotionHeadline').textContent='—';$('promotionRows').textContent='Avancemangsprognosen för v0.5 är ännu inte tillgänglig.';}
+ const labels=['Åttondelsfinal','Kvartsfinal','Semifinal','Final','Hockeyallsvenskan'];
+ if(a.modelVersion==='0.5'){$('promotionHeadline').textContent=rarePct(p.probabilities[4]);
+ $('promotionRows').className='';
+ $('promotionRows').innerHTML=labels.map((l,i)=>'<div class="impact"><div class="impact-top"><span>'+l+'</span><strong>'+rarePct(p.probabilities[i])+'</strong></div><div class="impactbar"><i style="width:'+p.probabilities[i]*100+'%"></i></div></div>').join('');
+ $('promotionNote').textContent='Grundprognos '+new Date(a.updatedAt).toLocaleString('sv-SE')+' · '+p.counts[4]+' avancemang av '+p.n.toLocaleString('sv-SE')+' simuleringar. 95 % Monte Carlo-intervall: '+wilson(p.counts[4],p.n).map(rarePct).join(' – ')+'. Intervallet mäter endast simuleringsosäkerhet, inte modellfel. '+p.assumptions+(updatedAt&&a.history.at(-1)?.played!==380-games.length?' · Kan avvika från aktuell grundserieprognos.':'');
+ }
+ $('validation').className='';
+ $('validation').innerHTML='<h3>'+v.n.toLocaleString('sv-SE')+' testmatcher</h3><div class="scroll"><table><thead><tr><th>Modell</th><th>Brier</th><th>Log loss</th><th>Träffsäkerhet</th></tr></thead><tbody>'+[['Med form','form'],['Utan form','noForm'],['50/50','even']].map(([l,k])=>'<tr><td>'+l+'</td><td>'+score3(v.metrics[k].brier)+'</td><td>'+score3(v.metrics[k].log)+'</td><td>'+percent1(v.metrics[k].correct)+'</td></tr>').join('')+'</tbody></table></div>';
+ $('validationInterpretation').textContent=v.metrics.form.brier>v.metrics.noForm.brier?'Formmodellen har högre Brier score än modellen utan formviktning i detta test. Formvikten är inte omkalibrerad.':'Formmodellen har lägre eller lika Brier score jämfört med modellen utan formviktning. Formvikten är inte omkalibrerad.';const bins=v.bins.filter(b=>b.n>0);
+ $('calibration').innerHTML='<h3 style="margin-top:20px">Kalibrering</h3><div class="scroll"><table><thead><tr><th>Prognos</th><th>Faktisk hemmaandel</th><th>Matcher</th></tr></thead><tbody>'+bins.map(b=>'<tr><td>'+percent1(b.p)+'</td><td>'+percent1(b.w)+'</td><td>'+b.n+'</td></tr>').join('')+'</tbody></table></div>';
+ renderHistory();
+}
+function renderHistory(){
+ if(!analytics||!$('historyMetric'))return;const data=analytics.history,k=$('historyMetric').value,fmt=x=>k==='mean'?dec(x):k==='promotion'?rarePct(x):percent1(x),values=data.filter(x=>Number.isFinite(x[k]));
+ if(!values.length){$('historyChart').textContent='Inga sparade värden.';return}
+ $('historyChart').className='';
+ if(values.length===1){$('historyChart').innerHTML='<div class="big red">'+fmt(values[0][k])+'</div><small>Första sparade prognosen · '+new Date(values[0].at).toLocaleString('sv-SE')+'</small>'}
+ else{
+ const lo=k==='mean'?Math.max(0,Math.floor(Math.min(...values.map(x=>x[k]))-5)):0,hi=k==='mean'?Math.max(lo+10,Math.ceil(Math.max(...values.map(x=>x[k]))+5)):1;
+ const t0=Date.parse(values[0].at),t1=Date.parse(values.at(-1).at),x=(v,i)=>35+(t1===t0?i/(values.length-1):(Date.parse(v.at)-t0)/(t1-t0))*290,y=v=>138-(v[k]-lo)/(hi-lo)*120;
+ $('historyChart').innerHTML='<svg viewBox="0 0 340 165" width="100%" role="img" aria-label="Prognos över tid">'+[0,.25,.5,.75,1].map(t=>'<line x1="35" x2="325" y1="'+(138-t*120)+'" y2="'+(138-t*120)+'" stroke="#ddd"/><text x="30" y="'+(141-t*120)+'" text-anchor="end" font-size="9" fill="#666">'+(k==='mean'?Math.round(lo+t*(hi-lo)):Math.round(t*100)+'%')+'</text>').join('')+'<polyline fill="none" stroke="#b51e31" stroke-width="2.5" points="'+values.map((v,i)=>x(v,i)+','+y(v)).join(' ')+'"/>'+values.map((v,i)=>'<circle cx="'+x(v,i)+'" cy="'+y(v)+'" r="3" fill="#b51e31"><title>'+new Date(v.at).toLocaleString('sv-SE')+' · '+fmt(v[k])+' · v'+v.modelVersion+'</title></circle>').join('')+'<text x="35" y="156" font-size="9" fill="#666">'+datefmt(values[0].at.slice(0,10))+'</text><text x="325" y="156" text-anchor="end" font-size="9" fill="#666">'+datefmt(values.at(-1).at.slice(0,10))+'</text></svg>';
+ }
+ $('historyTable').innerHTML='<table><thead><tr><th>Datum</th><th>Topp 10</th><th>Slutpoäng</th><th>Avancemang</th><th>Modell</th></tr></thead><tbody>'+[...data].reverse().slice(0,15).map(x=>'<tr><td>'+new Date(x.at).toLocaleDateString('sv-SE')+'</td><td>'+percent1(x.top10)+'</td><td>'+dec(x.mean)+'</td><td>'+rarePct(x.promotion)+'</td><td>'+x.modelVersion+'</td></tr>').join('')+'</tbody></table>';
+}
+async function loadAnalytics(){
+ $('historyMetric')?.addEventListener('change',renderHistory);
+ try{const c=new AbortController(),timer=setTimeout(()=>c.abort(),8000);try{const r=await fetch('https://raw.githubusercontent.com/andyCDN/Troja/main/data/analytics.json?ts='+Date.now(),{cache:'no-store',signal:c.signal});if(!r.ok)throw Error('HTTP '+r.status);analytics=await r.json();if(analytics.version!==1)throw Error('Version');renderAnalytics()}finally{clearTimeout(timer)}}catch(e){for(const id of ['promotionRows','historyChart','validation','adaptiveContent'])if($(id))$(id).textContent='Verifierade beräkningar ännu inte tillgängliga.';console.warn(e)}
+}
+
+
+function renderPointRadar(s){if(!$('pointRadar'))return;
+ const specs=[{i:2,label:'Undvika play out'},{i:1,label:'Topp 10'},{i:0,label:'Topp 6'}],t=stats(s,T),remaining=games.filter(tg).length;
+ const q=(a,p)=>a[Math.min(a.length-1,Math.floor(p*(a.length-1)))];
+ const vals=specs.map(({i,label})=>{const a=[...s.cutoffs[i]].sort((a,b)=>a-b);return {label,lo:q(a,.1),med:q(a,.5),hi:q(a,.9)}});
+ const lo=Math.max(0,Math.floor((Math.min(t.lo,...vals.map(v=>v.lo))-3)/5)*5),hi=Math.max(lo+10,Math.ceil((Math.max(t.hi,...vals.map(v=>v.hi))+3)/5)*5);
+ const xx=p=>20+(p-lo)/(hi-lo)*300;
+ $('pointRadar').innerHTML='<svg viewBox="0 0 340 172" width="100%" role="img" aria-label="Poänggränser och förväntad slutpoäng">'+vals.map((v,i)=>'<text x="20" y="'+(15+i*44)+'" font-size="12" fill="currentColor">'+v.label+'</text><line x1="20" x2="320" y1="'+(29+i*44)+'" y2="'+(29+i*44)+'" stroke="#ddd" stroke-width="8" stroke-linecap="round"/><line x1="'+xx(v.lo)+'" x2="'+xx(v.hi)+'" y1="'+(29+i*44)+'" y2="'+(29+i*44)+'" stroke="#b51e31" opacity=".55" stroke-width="9" stroke-linecap="round"/><circle cx="'+xx(v.med)+'" cy="'+(29+i*44)+'" r="5" fill="#b51e31"/><text x="'+xx(v.med)+'" y="'+(44+i*44)+'" font-size="10" text-anchor="middle" fill="currentColor">'+v.med+'</text>').join('')+'<line x1="'+xx(t.mean)+'" x2="'+xx(t.mean)+'" y1="17" y2="130" stroke="currentColor" stroke-dasharray="3 3"/>'+Array.from({length:5},(_,i)=>lo+(hi-lo)*i/4).map(v=>'<text x="'+xx(v)+'" y="146" font-size="9" text-anchor="middle" fill="currentColor">'+Math.round(v)+'</text>').join('')+'<text x="20" y="165" font-size="10" fill="currentColor">Streckad linje: Trojas slutpoäng '+dec(t.mean)+'</text></svg>';
+ const actual=teams[T],recent=recentResults.filter(g=>tg(g)).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5),known=recent.map(g=>{const v=regulation(g);return v?(g.h===T?homePts[v[2]]:3-homePts[v[2]]):null}).filter(x=>x!==null);
+ $('pointTargets').innerHTML='<p class="sub">Poängtakt hittills: '+dec(actual.pts/Math.max(1,actual.gp))+' p/match'+(known.length===5?' · senaste fem: '+dec(known.reduce((a,b)=>a+b,0)/5)+' p/match':'')+'</p><table><thead><tr><th>Mål</th><th>Median</th><th>80 % intervall</th><th>Poäng kvar*</th><th>P/match*</th></tr></thead><tbody>'+vals.map(v=>'<tr><td>'+v.label+'</td><td>'+v.med+'</td><td>'+v.lo+'–'+v.hi+'</td><td>'+Math.max(0,v.med-actual.pts)+'</td><td>'+(remaining?dec(Math.max(0,v.med-actual.pts)/remaining):'—')+'</td></tr>').join('')+'</tbody></table><small>* Till medianen, ej en säker kvalgräns.</small>';
+}
+function renderPower(){if(!$('powerRows'))return;
+ if(!modern){$('powerRows').innerHTML='<tr><td colspan="6">Periodresultat saknas i reservdata.</td></tr>';return}
+ const date=new Date(Date.parse(asOf)-28*86400000).toISOString().slice(0,10),past=recentResults.filter(g=>g.date<date),old=makeRatings({teams,recentResults:past},date);
+ const order=[...teams].sort((a,b)=>b.power-a.power);
+ $('powerRows').innerHTML=order.map((t,i)=>{const change=t.power-old[t.i].power;return '<tr class="'+(t.i===T?'troja':'')+'"><td>'+(i+1)+'</td><td class="name">'+t.name+'</td><td><strong>'+Math.round(t.power)+'</strong></td><td>'+Math.round(t.attack*100)+'</td><td>'+Math.round(100/t.defence)+'</td><td>'+(change>=0?'+':'')+Math.round(change)+'</td></tr>'}).join('');
+}
+function renderCalibrationV05(){if(!$('validationV05'))return;
+ const c=CALIBRATION,t=c.test,b=c.baseline;
+ $('validationV05').innerHTML='<h3>Modell v0.5 · oberoende testserie</h3><p class="sub">25 parameterkombinationer testades på 325 matcher i serie '+c.trainingSeries+'. Vald halveringstid: '+c.chosen.halfLife+' dagar. Prior: '+c.chosen.prior+' matcher. Separat test: '+t.n+' matcher i serie '+c.testSeries+'.</p><div class="scroll"><table><thead><tr><th>Modell</th><th>Träffsäkerhet</th><th>Brier (4)</th><th>Log loss (4)</th></tr></thead><tbody>'+[['Viktad offensiv/defensiv',t],['Oviktad, prior 8',b]].map(([l,x])=>'<tr><td>'+l+'</td><td>'+percent1(x.correct)+'</td><td>'+score3(x.brier4)+'</td><td>'+score3(x.log4)+'</td></tr>').join('')+'</tbody></table></div><p class="note">Den viktade modellen ger något bättre vinnarprognoser, men något sämre log loss för 3–2–1–0 i testserien. Testet avser modellens punktprognoser utan simulerat styrkebrus.</p>';
+}
+
+if(typeof document!=='undefined'){boot().then(loadAnalytics);}
+</script></body></html>
