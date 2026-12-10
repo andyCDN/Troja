@@ -6,8 +6,9 @@ const south=read('data/season.json'),north=read('data/north.json');
 const historical=['18270','18271'].map(id=>read('data/history-'+id+'.json'));
 const old=fs.existsSync('data/analytics.json')?read('data/analytics.json'):null;
 const html=fs.readFileSync('index.html','utf8');
-const core=html.match(/<script>([\s\S]*?)<\/script>/)[1];
-const payload=new Function('south','north','historical','old',core+String.raw`
+const core=html.match(/<script>([\s\S]*?)<\/script>/)[1]+'\n'+fs.readFileSync('scripts/adaptive-v06.js','utf8');
+const adaptiveCal=read('data/calibration-v06.json');
+const payload=new Function('south','north','historical','old','adaptiveCal',core+String.raw`
 ;acceptData(south);calculateForm();fitCurrent();if(!modern)throw Error('Insufficient verified regulation scores');
 const modelVersion='0.5';
 const priorGames=8;
@@ -108,10 +109,13 @@ for(let i=0;i<n;i++){
  const winner=rankedRound(finalists,true);hit(4,winner);
 }
 const base=simulate({},20000),stat=stats(base,T);const pointRadar=base.cutoffs.map(a=>{a.sort((x,y)=>x-y);return [0.1,0.5,0.9].map(p=>a[Math.floor(p*(a.length-1))])});
-return {modelVersion,pointRadar,power:teams.map(t=>({name:t.name,power:t.power,attack:t.attack,defence:t.defence})),validation:combineValidation(historical),promotion:{n,counts,probabilities:counts.map(c=>c/n),qualification:regularTop.slice(0,2).reduce((a,b)=>a+b)/n,assumptions:'Kvartsfinalval approximeras med svagaste tillgängliga motståndare; rankning över serier sker med poäng per match, vid lika approximerat med placering och styrka. Inga interseriedata för relativa styrkor. Offensiv och defensiv skattas separat för båda serierna.'},snapshot:{at:south.updatedAt,played:south.played,northPlayed:north.recentResults.length,top10:stat.top10,top6:stat.top6,out:stat.out,mean:stat.mean,promotion:counts[4]/n,modelVersion}};
-`)(south,north,historical,old);
+const originalTeams=teams,ng=games.find(tg),baseNext=ng?probability(base,ng.i):null;
+teams=adaptiveRatings(south,asOf,adaptiveCal.chosen,teams);const alt=simulate({},20000),at=teams[T],altStat=stats(alt,T),altNext=ng?probability(alt,ng.i):null;
+const adaptive={n:20000,base:stat,alternative:altStat,baseNext,altNext,next:ng?matchLabel(ng):null,team:{power:at.power,basePower:at.basePower,attack:at.attack,defence:at.defence,baseAttack:at.baseAttack,baseDefence:at.baseDefence,changeAttack:at.changeAttack,changeDefence:at.changeDefence,changeAttackDate:at.changeAttackDate,changeDefenceDate:at.changeDefenceDate},calibration:{chosen:adaptiveCal.chosen,test:adaptiveCal.test,baseline:adaptiveCal.testBaseline},played:south.played};teams=originalTeams;
+return {modelVersion,adaptive,pointRadar,power:teams.map(t=>({name:t.name,power:t.power,attack:t.attack,defence:t.defence})),validation:combineValidation(historical),promotion:{n,counts,probabilities:counts.map(c=>c/n),qualification:regularTop.slice(0,2).reduce((a,b)=>a+b)/n,assumptions:'Kvartsfinalval approximeras med svagaste tillgängliga motståndare; rankning över serier sker med poäng per match, vid lika approximerat med placering och styrka. Inga interseriedata för relativa styrkor. Offensiv och defensiv skattas separat för båda serierna.'},snapshot:{at:south.updatedAt,played:south.played,northPlayed:north.recentResults.length,top10:stat.top10,top6:stat.top6,out:stat.out,mean:stat.mean,promotion:counts[4]/n,modelVersion}};
+`)(south,north,historical,old,adaptiveCal);
 const signature=crypto.createHash('sha256').update(JSON.stringify([south.teams,south.recentResults,south.games,north.teams,north.recentResults,north.games,payload.modelVersion])).digest('hex');
 let history=old?.history||[];
 if(history.at(-1)?.signature!==signature)history.push({...payload.snapshot,signature});
-write('data/analytics.json',{version:1,updatedAt:south.updatedAt,modelVersion:payload.modelVersion,validation:payload.validation,promotion:payload.promotion,pointRadar:payload.pointRadar,power:payload.power,history});
+write('data/analytics.json',{version:1,updatedAt:south.updatedAt,modelVersion:payload.modelVersion,validation:payload.validation,promotion:payload.promotion,adaptive:payload.adaptive,pointRadar:payload.pointRadar,power:payload.power,history});
 console.log(JSON.stringify({validation:payload.validation,promotion:payload.promotion,snapshot:payload.snapshot,pointRadar:payload.pointRadar,power:payload.power}));
