@@ -8,8 +8,8 @@ const old=fs.existsSync('data/analytics.json')?read('data/analytics.json'):null;
 const html=fs.readFileSync('index.html','utf8');
 const core=html.match(/<script>([\s\S]*?)<\/script>/)[1];
 const payload=new Function('south','north','historical','old',core+String.raw`
-;acceptData(south);calculateForm();
-const modelVersion='0.4';
+;acceptData(south);calculateForm();fitCurrent();if(!modern)throw Error('Insufficient verified regulation scores');
+const modelVersion='0.5';
 const priorGames=8;
 function ratingList(data,date){
   const ts=data.teams.map(t=>({...t,rating:t.gd/(t.gp+priorGames)}));
@@ -21,7 +21,7 @@ function ratingList(data,date){
       const expected=5.6*Math.tanh((t.rating-opp.rating+(home?.45:-.45))/5.6);
       const w=Math.pow(2,-k/formHalfLife);num+=w*Math.max(-5,Math.min(5,margin-expected));den+=w;
     });
-    t.formDelta=den?formWeight*num/den*(recent.length/5):0;
+    t.formDelta=den?legacyFormWeight*num/den*(recent.length/5):0;
   }
   return ts;
 }
@@ -57,26 +57,26 @@ function combineValidation(data){
   const bins=Array.from({length:10},(_,i)=>{let n=0,p=0,w=0;for(const x of series){n+=x.bins[i].n;p+=x.bins[i].p;w+=x.bins[i].w}return {n,p:n?p/n:null,w:n?w/n:null}});
   return {n,metrics,bins,series:series.map(x=>({series:x.series,n:x.n})),target:'Matchvinnare inklusive OT/straffar; inte fyra poängutfall',warmup:5};
 }
-const northT=ratingList(north,asOf);
+const northT=makeRatings(north,asOf);if(north.recentResults.filter(g=>regulation(g)).length<north.teams.length*5)throw Error('Insufficient northern regulation scores');
 function prep(data,ts){
-  return {ts,games:data.games.map(g=>({...g,decay:Math.pow(2,-Math.max(0,(Date.parse(g.date)-Date.parse(asOf))/86400000)/formDecayDays)}))};
+  return {ts,games:data.games.map(g=>({...g,decay:strengthDecay(g.date,asOf)}))};
 }
 const S=prep(south,teams),B=prep(north,northT),random=rng(339141);
 function regular(region){
-  const ts=region.ts,pts=ts.map(t=>t.pts),gd=ts.map(t=>t.gd),str=ts.map(t=>t.rating+.45*normal(random)),tie=ts.map(()=>random());
+  const ts=region.ts,pts=ts.map(t=>t.pts),gd=ts.map(t=>t.gd),noise=ts.map(()=>MODEL.noise*normal(random)),tie=ts.map(()=>random());
   for(const g of region.games){
-    const {h,a}=g,{p,m}=params(str[h]-str[a]+.45+g.decay*(ts[h].formDelta-ts[a].formDelta));
+    const {h,a}=g,{p,m}=gameParams(ts[h],ts[a],g.decay,noise[h]-noise[a]);
     const u=random(),v=random(),k=u<p[0]?0:u<p[0]+p[1]?1:u<p[0]+p[1]+p[2]?2:3;
     let margin=m[k].at(-1)[0];for(const [d,c] of m[k])if(v<=c){margin=d;break}
     pts[h]+=homePts[k];pts[a]+=3-homePts[k];gd[h]+=margin;gd[a]-=margin;
   }
-  return ts.map((t,i)=>({i,pts:pts[i],gd:gd[i],tie:tie[i],strength:str[i]+t.formDelta*Math.pow(2,-Math.max(0,(Date.parse('2027-03-03')-Date.parse(asOf))/86400000)/formDecayDays),ppg:pts[i]/(2*(ts.length-1))})).sort((a,b)=>b.pts-a.pts||b.gd-a.gd||b.tie-a.tie).map((t,i)=>({...t,rank:i+1}));
+  return ts.map((t,i)=>({i,pts:pts[i],gd:gd[i],tie:tie[i],rating:t,noise:noise[i],strength:Math.log(t.power/100)+noise[i]/2.8,ppg:pts[i]/(2*(ts.length-1))})).sort((a,b)=>b.pts-a.pts||b.gd-a.gd||b.tie-a.tie).map((t,i)=>({...t,rank:i+1}));
 }
 function duel(a,b,best,neutral=false){
   let x=0,y=0;
   for(let i=0;i<best;i++){
-    const edge=neutral?0:((best===3?[false,true,true]:[true,false,true,false,true])[i]?.45:-.45);
-    const p=params(a.strength-b.strength+edge).p;
+    const home=(best===3?[false,true,true]:[true,false,true,false,true])[i];
+    const decay=strengthDecay('2027-03-03',asOf);const p=gameParams(a.rating,b.rating,decay,a.noise-b.noise,home).p;
     if(random()<p[0]+p[1])x++;else y++;
     if(x>best/2)return a;if(y>best/2)return b;
   }
@@ -107,11 +107,11 @@ for(let i=0;i<n;i++){
  hit(2,semi);const finalists=rankedRound(semi,true);hit(3,finalists);
  const winner=rankedRound(finalists,true);hit(4,winner);
 }
-const base=simulate({},20000),stat=stats(base,T);
-return {modelVersion,validation:combineValidation(historical),promotion:{n,counts,probabilities:counts.map(c=>c/n),qualification:regularTop.slice(0,2).reduce((a,b)=>a+b)/n,assumptions:'Kvartsfinalval approximeras med svagaste tillgängliga motståndare; rankning över serier sker med poäng per match, vid lika approximerat med placering och styrka. Inga interseriedata för relativa styrkor.'},snapshot:{at:south.updatedAt,played:south.played,northPlayed:north.recentResults.length,top10:stat.top10,top6:stat.top6,out:stat.out,mean:stat.mean,promotion:counts[4]/n,modelVersion}};
+const base=simulate({},20000),stat=stats(base,T);const pointRadar=base.cutoffs.map(a=>{a.sort((x,y)=>x-y);return [0.1,0.5,0.9].map(p=>a[Math.floor(p*(a.length-1))])});
+return {modelVersion,pointRadar,power:teams.map(t=>({name:t.name,power:t.power,attack:t.attack,defence:t.defence})),validation:combineValidation(historical),promotion:{n,counts,probabilities:counts.map(c=>c/n),qualification:regularTop.slice(0,2).reduce((a,b)=>a+b)/n,assumptions:'Kvartsfinalval approximeras med svagaste tillgängliga motståndare; rankning över serier sker med poäng per match, vid lika approximerat med placering och styrka. Inga interseriedata för relativa styrkor. Offensiv och defensiv skattas separat för båda serierna.'},snapshot:{at:south.updatedAt,played:south.played,northPlayed:north.recentResults.length,top10:stat.top10,top6:stat.top6,out:stat.out,mean:stat.mean,promotion:counts[4]/n,modelVersion}};
 `)(south,north,historical,old);
 const signature=crypto.createHash('sha256').update(JSON.stringify([south.teams,south.recentResults,south.games,north.teams,north.recentResults,north.games,payload.modelVersion])).digest('hex');
 let history=old?.history||[];
 if(history.at(-1)?.signature!==signature)history.push({...payload.snapshot,signature});
-write('data/analytics.json',{version:1,updatedAt:south.updatedAt,modelVersion:payload.modelVersion,validation:payload.validation,promotion:payload.promotion,history});
-console.log(JSON.stringify({validation:payload.validation,promotion:payload.promotion,snapshot:payload.snapshot}));
+write('data/analytics.json',{version:1,updatedAt:south.updatedAt,modelVersion:payload.modelVersion,validation:payload.validation,promotion:payload.promotion,pointRadar:payload.pointRadar,power:payload.power,history});
+console.log(JSON.stringify({validation:payload.validation,promotion:payload.promotion,snapshot:payload.snapshot,pointRadar:payload.pointRadar,power:payload.power}));
