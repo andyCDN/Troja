@@ -82,8 +82,8 @@ function duel(a,b,best,neutral=false){
   }
   throw Error('series incomplete');
 }
-function rankedRound(list){
-  let a=[...list].sort((a,b)=>a.rank-b.rank||b.ppg-a.ppg||b.strength-a.strength),wins=[];
+function rankedRound(list,cross=false){
+  let a=[...list].sort((a,b)=>cross?(b.ppg-a.ppg||a.rank-b.rank||b.strength-a.strength):(a.rank-b.rank)),wins=[];
   while(a.length)wins.push(duel(a.shift(),a.pop(),5));
   return wins;
 }
@@ -101,14 +101,14 @@ for(let i=0;i<n;i++){
  const af=playoffs(a,hit),bf=playoffs(b,()=>{});
  // Four best-ranked teams choose opponents among four lower-ranked teams.
  // Approximation: select the weakest available by modeled strength.
- const eight=af.concat(bf).sort((a,b)=>a.rank-b.rank||b.ppg-a.ppg||b.strength-a.strength);
+ const eight=af.concat(bf).sort((a,b)=>b.ppg-a.ppg||a.rank-b.rank||b.strength-a.strength);
  const top=eight.slice(0,4),bottom=eight.slice(4),semi=[];
  for(const a of top){bottom.sort((a,b)=>a.strength-b.strength);semi.push(duel(a,bottom.shift(),5))}
- hit(2,semi);const finalists=rankedRound(semi);hit(3,finalists);
- const winner=rankedRound(finalists);hit(4,winner);
+ hit(2,semi);const finalists=rankedRound(semi,true);hit(3,finalists);
+ const winner=rankedRound(finalists,true);hit(4,winner);
 }
 const base=simulate({},20000),stat=stats(base,T);
-return {modelVersion,validation:combineValidation(historical),promotion:{n,counts,probabilities:counts.map(c=>c/n),qualification:regularTop.slice(0,2).reduce((a,b)=>a+b)/n,assumptions:'Kvartsfinalval approximeras med svagaste tillgängliga motståndare; rankning över serier approximeras med placering och poäng per match. Inga interseriedata för relativa styrkor.'},snapshot:{at:south.updatedAt,played:south.played,northPlayed:north.recentResults.length,top10:stat.top10,top6:stat.top6,out:stat.out,mean:stat.mean,promotion:counts[4]/n,modelVersion}};
+return {modelVersion,validation:combineValidation(historical),promotion:{n,counts,probabilities:counts.map(c=>c/n),qualification:regularTop.slice(0,2).reduce((a,b)=>a+b)/n,assumptions:'Kvartsfinalval approximeras med svagaste tillgängliga motståndare; rankning över serier sker med poäng per match, vid lika approximerat med placering och styrka. Inga interseriedata för relativa styrkor.'},snapshot:{at:south.updatedAt,played:south.played,northPlayed:north.recentResults.length,top10:stat.top10,top6:stat.top6,out:stat.out,mean:stat.mean,promotion:counts[4]/n,modelVersion}};
 `)(south,north,historical,old);
 const signature=crypto.createHash('sha256').update(JSON.stringify([south.teams,south.recentResults,south.games,north.teams,north.recentResults,north.games,payload.modelVersion])).digest('hex');
 let history=old?.history||[];
