@@ -12,13 +12,17 @@ def get(id,n,completed=False):
             for table in soup.find_all("table"):
                 found={}
                 for tr in table.find_all("tr"):
-                    c=u.cells(tr)
-                    for j in range(len(c)-7):
-                        if re.fullmatch(r"\d+\.?",c[j]) and not re.fullmatch(r"\d+",c[j+1]) and all(re.fullmatch(r"[+−-]?\d+",x) for x in c[j+2:j+8]):
-                            found[int(c[j].rstrip("."))]=c[j+1]
+                    c=[x for x in u.cells(tr) if x]
+                    if len(c)<8: continue
+                    for j, name in enumerate(c):
+                        if j==0 or not re.search(r"[A-Za-zÅÄÖåäö]",name):continue
+                        ranks=[x.rstrip(".") for x in c[:j] if re.fullmatch(r"\d+\.?",x)]
+                        nums=[x for x in c[j+1:] if re.fullmatch(r"[+−-]?\d+\.?","".join(x.split()))]
+                        if ranks and len(nums)>=6 and 1<=int(ranks[-1])<=n:
+                            found[int(ranks[-1])]=name;break
                 if sorted(found)==list(range(1,n+1)):
                     names=[found[i] for i in range(1,n+1)];break
-            if len(names)!=n: raise ValueError("Standings names not detected")
+            if len(names)!=n: raise ValueError(f"Standings names not detected; title={soup.title.get_text(strip=True) if soup.title else None}; candidates={found}; sample={[u.cells(tr) for tr in soup.find_all('tr') if len(u.cells(tr))>=8][:4]}")
             u.NAMES=names;u.LOOKUP={u.clean(x).casefold():i for i,x in enumerate(names)}
             # Use generic versions of the existing validated parser.
             for src in ORIGINALS:
