@@ -17,6 +17,7 @@ NAMES = ["Karlskrona HK","Borås HC","Tranås AIF","Mariestad BoIS HC","Halmstad
 def clean(s):
     return " ".join(s.split())
 LOOKUP = {clean(n).casefold(): i for i,n in enumerate(NAMES)}
+LOOKUP.update({"if troja/ljungby":10,"troja-ljungby":10,"hanvikens sk":13,"tyresö hanviken hockey":13,"hanviken":13,"halmstad hammers":4,"boro/vetlanda":9,"nyköpings sk":19,"vita hästen":7,"mörrums gois ik":18})
 def team(s):
     return LOOKUP.get(clean(s).casefold())
 def download(path):
@@ -30,17 +31,22 @@ def parse_standings(soup):
         rows = {}
         for tr in table.find_all("tr"):
             c = cells(tr)
-            if len(c)<8: continue
-            idx=team(c[1])
-            if idx is None: continue
+            j=next((k for k,x in enumerate(c) if team(x) is not None),None)
+            if j is None or j==0: continue
+            idx=team(c[j])
+            # Some layouts add logo columns; extract numeric cells in their original order.
+            nums=[x.replace("−","-").replace("+","").rstrip(".") for x in c[j+1:] if re.fullmatch(r"[+−-]?\d+\.?","".join(x.split()))]
+            ranks=[x.rstrip(".") for x in c[:j] if re.fullmatch(r"\d+\.?",x)]
+            if len(nums)<6 or not ranks: continue
             try:
-                rank,gp,gd,pts = int(c[0].rstrip(".")),int(c[2]),int(c[6].replace("−","-").replace("+","")),int(c[7])
+                rank,gp,gd,pts = int(ranks[-1]),int(nums[0]),int(nums[4]),int(nums[5])
             except ValueError:
                 continue
             rows[idx]={"i":idx,"rank":rank,"gp":gp,"gd":gd,"pts":pts}
         if len(rows)==20 and sorted(t["rank"] for t in rows.values())==list(range(1,21)):
             return [rows[i] for i in range(20)]
-    raise ValueError("No complete 20-team standings table")
+    sample=[cells(tr) for tr in soup.find_all("tr") if any(team(x) is not None for x in cells(tr))][:4]
+    raise ValueError(f"No complete 20-team standings table; title={soup.title.get_text(strip=True) if soup.title else None}; sample={sample}")
 PAIR = re.compile(r"\s+(?:-|–|—)\s+")
 DATE = re.compile(r"\b(202[67]-\d\d-\d\d)\b")
 TIME = re.compile(r"\b([012]\d:[0-5]\d)\b")
@@ -68,7 +74,7 @@ def parse_schedule(soup):
                     break
         if len(result)>len(best): best=result
     if len(best)!=380:
-        raise ValueError(f"Expected 380 league fixtures, found {len(best)}")
+        raise ValueError(f"Expected 380 league fixtures, found {len(best)}; sample={best[:3]}")
     if len({(g["h"],g["a"]) for g in best})!=380 or any(g["h"]==g["a"] for g in best):
         raise ValueError("Schedule is not a double round robin")
     return sorted(best,key=lambda g:(g["date"],g["time"],g["h"],g["a"]))
@@ -96,9 +102,9 @@ def refresh():
     path=Path("data/season.json")
     previous=json.loads(path.read_text()) if path.exists() else None
     errors=[]
-    for prefix in (ROOT,CLUB):
+    for prefix,standings_kind in ((ROOT,"Overview/"),(CLUB,"Overview/"),("/District/Goteborg/KungalvsIK/ScheduleAndResults/","Overview/"),(ROOT,"Standings/"),(CLUB,"Standings/")):
         try:
-            teams=parse_standings(download(prefix+"Standings/"+ID))
+            teams=parse_standings(download(prefix+standings_kind+ID))
             games=parse_schedule(download(prefix+"Schedule/"+ID))
             recent,future=validate(teams,games,previous)
             now=datetime.now(ZoneInfo("Europe/Stockholm"))
