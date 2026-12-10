@@ -27,6 +27,14 @@ def get(id,n,completed=False):
             # Use generic versions of the existing validated parser.
             for src in ORIGINALS:
                 src=src.replace("==20","==len(NAMES)").replace("range(1,21)","range(1,len(NAMES)+1)").replace("range(20)","range(len(NAMES))").replace("!=20","!=len(NAMES)").replace("!=380","!=len(NAMES)*(len(NAMES)-1)").replace("!=38","!=2*(len(NAMES)-1)").replace('else 182','else 0')
+                if src.startswith("def parse_schedule"):
+                    src=src.replace("    if len(best)!=len(NAMES)*(len(NAMES)-1):", """    expected={(h,a) for h in range(len(NAMES)) for a in range(len(NAMES)) if h!=a}
+    missing=expected-{(g["h"],g["a"]) for g in best}
+    if len(NAMES)==19 and len(best)==len(expected)-1 and len(missing)==1:
+        h,a=next(iter(missing))
+        print(f"One unscheduled fixture inferred from double round robin: {NAMES[h]} - {NAMES[a]}")
+        best.append({"date":"2027-02-28","h":h,"a":a,"time":"","venue":"","dateInferred":True})
+    if len(best)!=len(NAMES)*(len(NAMES)-1):""")
                 exec(src,u.__dict__)
             u.DATE=re.compile(r"\b(202[567]-\d\d-\d\d)\b")
             teams=u.parse_standings(soup)
