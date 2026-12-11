@@ -353,13 +353,19 @@ function renderLocks(){if(!$('scenarioList'))return;let all=$('simFilter').value
 function run(){ $('status').textContent='Simulerar 20 000 säsonger…';$('run').disabled=true;setTimeout(()=>{current=Object.keys(locks).length?simulate(locks,N,selectedEnsemble(),true,selectedFactors()):baseline;render(current);$('status').textContent='Beräkningen klar · '+N.toLocaleString('sv-SE')+' simuleringar.';$('run').disabled=false},20)}
 function init(){calculateForm();fitCurrent();renderMetadata();renderCalibrationV05();renderLocks();$('matchFilter')?.addEventListener('change',renderMatches);$('sortTable')?.addEventListener('change',renderTable);$('simFilter')?.addEventListener('change',renderLocks);$('run')?.addEventListener('click',run);$('reset')?.addEventListener('click',()=>{Object.keys(locks).forEach(k=>delete locks[k]);renderLocks();run()});$('ensembleToggle')?.addEventListener('change',()=>{baseline=selectedFactors()?analytics?.expanded?.simulation:selectedEnsemble()?analytics?.ensemble?.simulation:analytics?.simulation;if(!usableSimulation(baseline))baseline=simulate({},N,selectedEnsemble(),true,selectedFactors());Object.keys(locks).forEach(k=>delete locks[k]);renderLocks();current=baseline;render(current);if($('status'))$('status').textContent='Grundprognos klar';});$('matches')?.addEventListener('click',e=>{const b=e.target.closest('[data-match]');if(b)openMatch(+b.dataset.match)});setTimeout(()=>{baseline=usableSimulation(analytics?.simulation)?analytics.simulation:simulate();current=baseline;render(current);if($('status'))$('status').textContent=(usableSimulation(analytics?.simulation)?'Färdigberäknad grundprognos':'Grundprognos beräknad lokalt')+' · '+N.toLocaleString('sv-SE')+' simuleringar.'},20)}
 
+function pendingFinalResults(){
+ const parts=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Stockholm',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date());
+ const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));
+ const now=Date.parse(p.year+'-'+p.month+'-'+p.day+'T'+p.hour+':'+p.minute+':00Z');
+ return games.some(g=>/^\d\d:\d\d$/.test(g.time||'')&&now-Date.parse(g.date+'T'+g.time+':00Z')>=4*3600000);
+}
 function renderMetadata(){
  const t=teams[T],g=games.find(tg);
  if($('currentRank')){$('currentRank').textContent=t.rank+':'+([1,2].includes(t.rank)?'a':'e');$('currentRecord').textContent=t.pts+' p · '+t.gp+' spelade';}
  $('remainingCount').textContent=games.length+' matcher kvar i serien';
  if($('filterTroja')){$('filterTroja').textContent='Trojas '+games.filter(tg).length+' matcher';$('filterAll').textContent='Alla '+games.length+' matcher';}
  $('dataTime').textContent=updatedAt?'Senast hämtat: '+new Date(updatedAt).toLocaleString('sv-SE',{timeZone:'Europe/Stockholm'}):'Reservdata: 10 december 2026.';
- $('dataStatus').textContent=updatedAt?(Date.now()-Date.parse(updatedAt)>7200000?'Data äldre än 2 timmar':'Automatisk datainsamling'):'Automatisk källa ej tillgänglig · reservdata';if(!modern)$('dataStatus').textContent+=' · äldre reservmodell';
+ $('dataStatus').textContent=updatedAt?(pendingFinalResults()?'Inväntar bekräftade matchresultat':'Uppdateras efter avslutade matcher'):'Automatisk källa ej tillgänglig · reservdata';if(!modern)$('dataStatus').textContent+=' · äldre reservmodell';
  if($('nextTitle')){$('nextTitle').textContent=g?matchLabel(g):'Grundserien avslutad';
  $('nextDate').textContent=g?[datefmt(g.date),g.time,g.venue].filter(Boolean).join(' · '):'';
  $('nextTeams').textContent='';}

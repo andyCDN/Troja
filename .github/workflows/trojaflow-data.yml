@@ -2,7 +2,9 @@ name: Update Trojaflow data
 on:
   workflow_dispatch:
   schedule:
-    - cron: '17,47 * * * *'
+    # UTC: 23:15 and 06:15 Swedish winter time; 00:15 and 07:15 in summer.
+    # Evening results plus a morning retry for late or corrected results.
+    - cron: '15 22,5 * * *'
   push:
     paths:
       - 'scripts/update_trojaflow.py'
