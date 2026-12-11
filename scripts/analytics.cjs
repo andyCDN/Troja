@@ -8,10 +8,12 @@ const old=fs.existsSync('data/analytics.json')?read('data/analytics.json'):null;
 const html=fs.readFileSync('index.html','utf8');
 const core=html.match(/<script>([\s\S]*?)<\/script>/)[1];
 const adaptiveCal=read('data/calibration-v06.json');
+const optional=p=>fs.existsSync(p)?read(p):null;
+const teamFactors=optional('data/team-factors.json'),externalFactors=optional('data/external-factors.json'),restCal=optional('data/calibration-rest.json');
 const inputKey=crypto.createHash('sha256').update(JSON.stringify([south.asOf,south.teams,south.recentResults,south.games,north.teams,north.recentResults,north.games,'analytics-0.6-r2'])).digest('hex');
 const reusePromotion=old?.inputKey===inputKey&&old?.promotion?.n===1000000;
 const reuseViews=reusePromotion&&old?.simulation?.trajectory&&old?.ensemble?.simulation?.trajectory&&old?.wishes&&old?.matchArchive?.version===1;
-const payload=new Function('south','north','historical','old','adaptiveCal','reusePromotion','reuseViews',core+String.raw`
+const payload=new Function('south','north','historical','old','adaptiveCal','reusePromotion','reuseViews','teamFactors','externalFactors','restCal',core+String.raw`
 ;acceptData(south);calculateForm();fitCurrent();if(!modern)throw Error('Insufficient verified regulation scores');
 const modelVersion='0.5';
 const priorGames=8;
@@ -156,13 +158,16 @@ const originalTeams=teams,ng=games.find(tg),baseNext=ng?probability(base,ng.i):n
 teams=adaptiveRatings(south,asOf,adaptiveCal.chosen,teams);const alt=simulate({},20000),at=teams[T],altStat=stats(alt,T),altNext=ng?probability(alt,ng.i):null;
 const adaptive={n:20000,base:stat,alternative:altStat,baseNext,altNext,next:ng?matchLabel(ng):null,team:{power:at.power,basePower:at.basePower,attack:at.attack,defence:at.defence,baseAttack:at.baseAttack,baseDefence:at.baseDefence,changeAttack:at.changeAttack,changeDefence:at.changeDefence,changeAttackDate:at.changeAttackDate,changeDefenceDate:at.changeDefenceDate},calibration:{chosen:adaptiveCal.chosen,test:adaptiveCal.test,baseline:adaptiveCal.testBaseline},played:south.played};teams=originalTeams;
 const dataKey=currentDataKey();
+const extContext=buildExtended(south,teams,teamFactors,externalFactors,restCal);
+const extSimulation=simulate({},20000,false,true,extContext);
+const expanded={context:extContext,simulation:extSimulation,stats:stats(extSimulation,T)};
 const matchArchive=buildMatchArchive(old?.matchArchive,south,base,ensSim);
 const matchReport=buildMatchReport(south,matchArchive,old?.history||[],stat,modelVersion);
 const promotion=reusePromotion?old.promotion:{n,counts,probabilities:counts.map(c=>c/n),qualification:regularTop.slice(0,2).reduce((a,b)=>a+b)/n,assumptions:'Kvartsfinalval approximeras med svagaste tillgängliga motståndare; rankning över serier sker med poäng per match, vid lika approximerat med placering och styrka. Inga interseriedata för relativa styrkor.'};
-return {modelVersion,dataKey,wishes,matchArchive,matchReport,simulation:base,ensemble:{simulation:ensSim,stats:stats(ensSim,T),weights:ENS_CAL.chosen.weights},adaptive,pointRadar,power:teams.map(t=>({name:t.name,power:t.power,attack:t.attack,defence:t.defence})),validation:combineValidation(historical),promotion,snapshot:{at:south.updatedAt,played:south.played,trojaPlayed:south.teams[T].gp,powerRank:teams.slice().sort((a,b)=>b.power-a.power).findIndex(t=>t.i===T)+1,northPlayed:north.recentResults.length,top10:stat.top10,top6:stat.top6,out:stat.out,mean:stat.mean,promotion:promotion.probabilities[4],modelVersion}};
-`)(south,north,historical,old,adaptiveCal,reusePromotion,reuseViews);
+return {modelVersion,dataKey,expanded,wishes,matchArchive,matchReport,simulation:base,ensemble:{simulation:ensSim,stats:stats(ensSim,T),weights:ENS_CAL.chosen.weights},adaptive,pointRadar,power:teams.map(t=>({name:t.name,power:t.power,attack:t.attack,defence:t.defence})),validation:combineValidation(historical),promotion,snapshot:{at:south.updatedAt,played:south.played,trojaPlayed:south.teams[T].gp,powerRank:teams.slice().sort((a,b)=>b.power-a.power).findIndex(t=>t.i===T)+1,northPlayed:north.recentResults.length,top10:stat.top10,top6:stat.top6,out:stat.out,mean:stat.mean,promotion:promotion.probabilities[4],modelVersion}};
+`)(south,north,historical,old,adaptiveCal,reusePromotion,reuseViews,teamFactors,externalFactors,restCal);
 const signature=crypto.createHash('sha256').update(JSON.stringify([south.teams,south.recentResults,south.games,north.teams,north.recentResults,north.games,payload.modelVersion,'analytics-0.6'])).digest('hex');
 let history=old?.history||[];
 if(history.at(-1)?.signature!==signature)history.push({...payload.snapshot,signature});
-write('data/analytics.json',{version:1,inputKey,updatedAt:south.updatedAt,modelVersion:payload.modelVersion,dataKey:payload.dataKey,simulation:payload.simulation,ensemble:payload.ensemble,wishes:payload.wishes,matchArchive:payload.matchArchive,matchReport:payload.matchReport,validation:payload.validation,promotion:payload.promotion,adaptive:payload.adaptive,pointRadar:payload.pointRadar,power:payload.power,history});
+write('data/analytics.json',{version:1,inputKey,updatedAt:south.updatedAt,modelVersion:payload.modelVersion,dataKey:payload.dataKey,simulation:payload.simulation,ensemble:payload.ensemble,expanded:payload.expanded,wishes:payload.wishes,matchArchive:payload.matchArchive,matchReport:payload.matchReport,validation:payload.validation,promotion:payload.promotion,adaptive:payload.adaptive,pointRadar:payload.pointRadar,power:payload.power,history});
 console.log(JSON.stringify({validation:payload.validation,promotion:payload.promotion,snapshot:payload.snapshot,pointRadar:payload.pointRadar,power:payload.power}));
