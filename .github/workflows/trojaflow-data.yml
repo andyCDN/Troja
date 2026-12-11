@@ -5,7 +5,8 @@ on:
     # UTC: 23:15 and 06:15 Swedish winter time; 00:15 and 07:15 in summer.
     # Evening results plus a morning retry for late or corrected results.
     - cron: '15 22,5 * * *'
-    # Cheap local fixture gate; only access the official source when a result is due.
+    # Local fixture gate; access Swehockey only when a result is due.
+    # A workflow change also triggers a full refresh.
     - cron: '*/5 * * * *'
   push:
     paths:
