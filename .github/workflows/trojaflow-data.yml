@@ -10,6 +10,9 @@ on:
       - 'scripts/analytics.cjs'
       - 'scripts/underlying.py'
       - 'scripts/ensemble.js'
+      - 'scripts/extended-v08.js'
+      - 'data/external-factors.json'
+      - 'data/calibration-rest.json'
       - '.github/workflows/trojaflow-data.yml'
 permissions:
   contents: write
@@ -47,7 +50,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/season.json
-          if [ '${{ steps.underlying.outcome }}' = success ]; then git add data/underlying.json; fi
+          if [ '${{ steps.underlying.outcome }}' = success ]; then git add data/underlying.json data/team-factors.json; fi
           if [ '${{ steps.analytics.outcome }}' = success ]; then git add data/north.json data/history-*.json data/analytics.json; fi
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "Update Trojaflow league data"
