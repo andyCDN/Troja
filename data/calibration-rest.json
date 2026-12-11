@@ -1,0 +1,35 @@
+{
+  "chosen": {
+    "w": [
+      0,
+      0
+    ],
+    "train": {
+      "n": 325,
+      "log4": 0.9361676666596069,
+      "brier4": 0.501205402904504
+    },
+    "penalized": 0.9361676666596069
+  },
+  "test": {
+    "n": 324,
+    "log4": 1.0256640096185519,
+    "brier4": 0.5390870470143441
+  },
+  "baseline": {
+    "n": 324,
+    "log4": 1.0256640096185519,
+    "brier4": 0.5390870470143441
+  },
+  "trainBaseline": {
+    "n": 325,
+    "log4": 0.9361676666596069,
+    "brier4": 0.501205402904504
+  },
+  "features": [
+    "log capped rest ratio",
+    "opponent minus own matches last seven days"
+  ],
+  "trainingSeries": "18270",
+  "testSeries": "18271"
+}
