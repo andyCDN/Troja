@@ -1,43 +1,66 @@
-"""Read official Troja team-level shots, saves and special teams. No invented values."""
+"""League-wide verified team totals; map columns by their actual headers."""
 import json,re
 from pathlib import Path
 from datetime import datetime
 from zoneinfo import ZoneInfo
 import update_trojaflow as u
-def get(kind,headers,gp):
-    for prefix in ("", "/District/Blekinge/KarlskronaHK", "/District/Smaland/TrojaLjungby", "/District/Sodermanland/Nykoping"):
+ABBR=["KAR","BOR","TRA","MAR","HHHC","DAL","TAIF","VIT","HUD","BVE","TRO","VÄS","KUN","HAN","GRÄ","TYR","MHC","GRU","MÖR","NSK"]
+PREFIXES=("","/District/Smaland/TrojaLjungby","/District/Blekinge/KarlskronaHK","/District/Goteborg/KungalvsIK")
+def number(x):
+    return float(x.replace(",",".").replace("%","").replace("−","-"))
+def extract(soup,required,teams):
+    result={}
+    for table in soup.find_all("table"):
+        fields=None
+        for tr in table.find_all("tr"):
+            c=[x for x in u.cells(tr) if x]
+            if set(required).issubset(c) and "Team" in c and "GP" in c:
+                fields=c
+                continue
+            if fields is None or len(c)!=len(fields):continue
+            row=dict(zip(fields,c))
+            if row.get("Team") not in ABBR:continue
+            i=ABBR.index(row["Team"])
+            if int(row["GP"])!=teams[i]["gp"]:continue
+            result[i]={k:number(row[k]) for k in required if k not in ("Team","GP")}
+    if len(result)!=len(teams):raise ValueError(f"{required}: matched {len(result)}/{len(teams)}")
+    return result
+def get(kind,requirements,teams):
+    errors=[]
+    for prefix in PREFIXES:
+        path=prefix+"/Teams/Statistics/"+kind+"/21044"
         try:
-            path=prefix+"/Teams/Statistics/"+kind+"/21044"
             soup=u.download(path)
-            tables={}
-            for table in soup.find_all("table"):
-                rows=[[x for x in u.cells(tr) if x] for tr in table.find_all("tr")]
-                for header in headers:
-                    if not any(all(k in " ".join(c).upper().split() for k in header) for c in rows):continue
-                    for row in rows:
-                        if "TRO" not in row:continue
-                        j=row.index("TRO");v=row[j+1:]
-                        if len(v)<5 or int(v[0])!=gp:continue
-                        tables[" ".join(header)]=v
-            if len(tables)==len(headers):return tables,u.BASE+path
-        except Exception as e: print(kind,prefix,str(e))
-    raise RuntimeError("Missing or stale "+kind+" table")
-def number(x):return float(x.replace(",",".").replace("%",""))
+            return [extract(soup,r,teams) for r in requirements],u.BASE+path
+        except Exception as e:errors.append(str(e))
+    raise RuntimeError(kind+": "+"; ".join(errors))
 def main():
-    season=json.loads(Path("data/season.json").read_text());gp=season["teams"][10]["gp"]
-    shots,url=get("ScoringAndGoalkeeping",[["GF","SSG","SOG","SG%"],["GA","SVS","SOG","SVS%"]],gp)
-    a=shots["GF SSG SOG SG%"];b=shots["GA SVS SOG SVS%"]
-    sf,sa=int(a[3]),int(b[3])
-    if sf<=0 or sa<=0:raise ValueError("Invalid shot totals")
-    out={"version":1,"played":gp,"updatedAt":datetime.now(ZoneInfo("Europe/Stockholm")).isoformat(timespec="seconds"),"shotsFor":sf,"shotsAgainst":sa,"shotShare":sf/(sf+sa),"shootingPct":number(a[5]),"savePct":number(b[4]),"sources":[url]}
+    season=json.loads(Path("data/season.json").read_text());teams=season["teams"]
+    (sc,go),src=get("ScoringAndGoalkeeping",[["GF","SSG","SOG","SG%"],["GA","SVS","SOG","SVS%"]],teams)
+    rows=[]
+    for i,t in enumerate(teams):
+        a,b=sc[i],go[i];sf,sa=a["SOG"],b["SOG"]
+        if not (sf>0 and sa>0 and abs(sf-a["GF"]-a["SSG"])<2 and abs(sa-b["GA"]-b["SVS"])<2 and abs(100*a["GF"]/sf-a["SG%"])<.1 and abs(100*b["SVS"]/sa-b["SVS%"])<.1):raise ValueError("Invalid shot/goal totals "+ABBR[i])
+        rows.append({"i":i,"gp":t["gp"],"shotsFor":int(sf),"shotsAgainst":int(sa),"gf":int(a["GF"]),"ga":int(b["GA"]),"saves":int(b["SVS"]),"shootingPct":a["SG%"],"savePct":b["SVS%"]})
+    sources=[src]
     try:
-        # Official table names vary; detect the two efficiency columns.
-        pp,src=get("PowerplayAndPenaltyKilling",[["PP%"],["PK%"]],gp)
-        out["powerplayPct"]=number(pp["PP%"][3]);out["penaltyKillPct"]=number(pp["PK%"][2]);out["sources"].append(src)
-        if not (0<=out["powerplayPct"]<=100 and 0<=out["penaltyKillPct"]<=100):raise ValueError("Invalid special teams percentages")
+        (pp,pk),src=get("PowerplayAndPenaltyKilling",[["ADV.","PPGF","PP%"],["PPGA","PK%"]],teams)
+        for i,r in enumerate(rows):
+            p,k=pp[i],pk[i]
+            if p["ADV."]<=0 or abs(100*p["PPGF"]/p["ADV."]-p["PP%"])>.1 or not 0<=k["PK%"]<=100:raise ValueError("Invalid special teams percentages")
+            r.update({"ppOpportunities":int(p["ADV."]),"ppGoals":int(p["PPGF"]),"pkGoalsAgainst":int(k["PPGA"]),"powerplayPct":p["PP%"],"penaltyKillPct":k["PK%"]})
+        sources.append(src)
     except Exception as e:
         print("Special teams unavailable:",e)
-        out.pop("powerplayPct",None);out.pop("penaltyKillPct",None)
-    Path("data/underlying.json").write_text(json.dumps(out,ensure_ascii=False)+"\n")
-    print(out)
+        for r in rows:
+            for k in ("ppOpportunities","ppGoals","pkGoalsAgainst","powerplayPct","penaltyKillPct"):r.pop(k,None)
+    now=datetime.now(ZoneInfo("Europe/Stockholm")).isoformat(timespec="seconds")
+    out={"version":1,"series":"21044","updatedAt":now,"seasonKey":[[t["gp"],t["pts"],t["gd"]] for t in teams],"teams":rows,"sources":sources}
+    Path("data/team-factors.json").write_text(json.dumps(out,ensure_ascii=False,separators=(",",":"))+"\n")
+    troja=rows[10]
+    legacy={"version":1,"played":troja["gp"],"updatedAt":now,"shotsFor":troja["shotsFor"],"shotsAgainst":troja["shotsAgainst"],"shotShare":troja["shotsFor"]/(troja["shotsFor"]+troja["shotsAgainst"]),"shootingPct":troja["shootingPct"],"savePct":troja["savePct"],"sources":sources}
+    for k in ("powerplayPct","penaltyKillPct"):
+        if k in troja:legacy[k]=troja[k]
+    Path("data/underlying.json").write_text(json.dumps(legacy,ensure_ascii=False)+"\n")
+    print("Validated league totals:",len(rows),"teams; special teams:",len(sources)==2,"Troja:",legacy)
 if __name__=="__main__":main()
