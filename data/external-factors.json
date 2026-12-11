@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "market": [
+    {
+      "h": 10,
+      "a": 11,
+      "date": "2026-12-11",
+      "market": "regulation-1x2",
+      "odds": [
+        1.72,
+        4.5,
+        3.25
+      ],
+      "observedAt": "2026-12-11T03:46:00+01:00",
+      "source": "https://propickai.com/matches/hockey/sweden-khokkeyettan-south/troja-ljungby-vs-vastervik-2026-12-11/",
+      "note": "Single publicly indexed bookmaker snapshot (Fonbet), reported by third party; not closing odds or consensus. Captured during the conversation on 11 December; exact bookmaker timestamp unknown."
+    }
+  ],
+  "availability": [],
+  "notes": "Optional match-specific verified external inputs. Missing entries mean unknown, not full roster or zero injuries. For availability, specify h,a,date, observedAt, source, homeAttack, awayAttack, homeDefence, awayDefence as multiplicative changes and document quantitative estimate. Use only confirmed pre-match data; no guessed absences."
+}
