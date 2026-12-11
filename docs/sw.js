@@ -1,5 +1,5 @@
 /* Trojaflow v0.7 – network-first, offline fallback */
-const CACHE='trojaflow-0.7-shell-1';
+const CACHE='trojaflow-0.8-shell-2';
 const shell=['./','./index.html','./fordjupning.html','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
 const sources=['season.json','analytics.json','underlying.json'].map(x=>'https://raw.githubusercontent.com/andyCDN/Troja/main/data/'+x);
 self.addEventListener('install',event=>event.waitUntil((async()=>{
@@ -14,6 +14,8 @@ self.addEventListener('fetch',event=>{
  const url=new URL(event.request.url),clean=url.origin+url.pathname;
  const isData=sources.includes(clean),local=url.origin===self.location.origin&&url.pathname.startsWith(new URL(self.registration.scope).pathname);
  if(!isData&&!local)return;
+ // A user-requested live refresh must never silently use the offline cache.
+ if(isData&&url.searchParams.get('fresh')==='1')return;
  event.respondWith((async()=>{
   const cache=await caches.open(CACHE),key=isData?clean:event.request;
   try{const response=await fetch(event.request);if(response.ok)await cache.put(key,response.clone());else{const old=await cache.match(key);if(old)return old}return response}
