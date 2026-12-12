@@ -1,5 +1,5 @@
 /* Trojaflow v0.7 – network-first, offline fallback */
-const CACHE='trojaflow-0.8-shell-3';
+const CACHE='trojaflow-0.8-shell-4';
 const shell=['./','./index.html','./fordjupning.html','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
 const sources=['season.json','analytics.json','underlying.json'].map(x=>'https://raw.githubusercontent.com/andyCDN/Troja/main/data/'+x);
 self.addEventListener('install',event=>event.waitUntil((async()=>{
