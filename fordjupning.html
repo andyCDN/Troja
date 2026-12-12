@@ -354,7 +354,7 @@ function pendingFinalResults(){
  const parts=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Stockholm',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date());
  const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));
  const now=Date.parse(p.year+'-'+p.month+'-'+p.day+'T'+p.hour+':'+p.minute+':00Z');
- return games.some(g=>/^\d\d:\d\d$/.test(g.time||'')&&now-Date.parse(g.date+'T'+g.time+':00Z')>=4*3600000);
+ return games.some(g=>/^\d\d:\d\d$/.test(g.time||'')&&now-Date.parse(g.date+'T'+g.time+':00Z')>=135*60000);
 }
 function renderMetadata(){
  const t=teams[T],g=games.find(tg);
@@ -378,7 +378,7 @@ async function boot(){
   const c=new AbortController();const timer=setTimeout(()=>c.abort(),8000);
   try{const u='https://raw.githubusercontent.com/andyCDN/Troja/main/data/season.json?ts='+Date.now();const res=await fetch(u,{cache:'no-store',signal:c.signal});if(!res.ok)throw Error('HTTP '+res.status);acceptData(await res.json())}finally{clearTimeout(timer)}
  }catch(e){console.warn('Trojaflow: reservdata används',e)}
- await loadAnalytics(false);init();if(analytics)renderAnalytics();loadUnderlying();
+ await loadAnalytics(false);init();if(analytics)renderAnalytics();loadUnderlying();startAutoRefresh();
 }
 
 
@@ -655,8 +655,8 @@ function renderRivals(s){
  $('rivalRows').innerHTML=rivalRows(s).slice(0,10).map(r=>'<tr><td class="name">'+r.name+'</td><td class="prob-cell" style="--prob:'+Math.round(r.close*100)+'%">'+percent1(r.close)+'</td><td>'+(r.impact===null?'—':(r.impact>0?'+':'')+pp(r.impact))+'</td><td>'+percent1(r.top10)+'</td></tr>').join('');
 }
 function wishRows(s){
- const first=games.find(g=>g.date>=asOf)||games[0];if(!first)return {date:null,rows:[]};const date=first.date,base=stats(s,T).top10;
- const rows=games.filter(g=>g.date===date&&!tg(g)).map(g=>{
+ const first=games.find(g=>!tg(g)&&!Object.hasOwn(locks,g.i));if(!first)return {date:null,rows:[]};const date=first.date,base=stats(s,T).top10;
+ const rows=games.filter(g=>g.date===date&&!tg(g)&&!Object.hasOwn(locks,g.i)).map(g=>{
   const n=s.outcomes[g.i],q=s.qual[g.i],choices=n.map((x,k)=>({k,n:x,p:x/s.n,conditional:x>=50?q[k]/x:null})).filter(x=>x.conditional!==null).sort((a,b)=>b.conditional-a.conditional);
   return choices.length?{i:g.i,best:choices[0],worst:choices.at(-1),delta:choices[0].conditional-base,span:choices[0].conditional-choices.at(-1).conditional}:null;
  }).filter(Boolean).sort((a,b)=>b.delta-a.delta);
@@ -679,8 +679,8 @@ function wishScenarios(s,ensemble=false,n=10000,searchN=1500){
 }
 function renderWishes(s){
  const el=$('wishMini')||$('wishFull');if(!el)return;const w=wishRows(s);if(!w.date){el.textContent='Inga återstående matcher.';return}
- const day=w.date===asOf?'I dag':datefmt(w.date);const list=w.rows.slice(0,$('wishMini')?3:20);
- el.innerHTML='<p class="sub">'+day+' · övriga matcher</p>'+(list.length?'<div class="scroll"><table><thead><tr><th>Match</th><th>Önskat utfall</th><th>Topp 10</th><th>Δ</th></tr></thead><tbody>'+list.map(r=>{const g=games[r.i];return '<tr><td class="name">'+name(g)+'</td><td>'+wishLabel(g,r.best.k)+'</td><td>'+percent1(r.best.conditional)+'</td><td>'+(r.delta>0?'+':'')+pp(r.delta)+'</td></tr>'}).join('')+'</tbody></table></div>':'<p>Inga övriga matcher på nästa speldag.</p>');
+ const day=new Date(w.date+'T12:00:00+01:00').toLocaleDateString('sv-SE',{timeZone:'Europe/Stockholm',weekday:'long',day:'numeric',month:'long'});const list=w.rows;const stamp=updatedAt?new Date(updatedAt).toLocaleString('sv-SE',{timeZone:'Europe/Stockholm',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'reservdata';
+ el.innerHTML='<p class="sub">'+day+' · '+list.length+' övriga matcher<br><small>Underlag: '+stamp+' · '+(w.date<stockholmDay()?'Inväntar bekräftade resultat':'Nästa speldag med övriga matcher')+'</small></p>'+(list.length?'<div class="scroll"><table><thead><tr><th>Match</th><th>Önskat utfall</th><th>Topp 10</th><th>Δ</th></tr></thead><tbody>'+list.map(r=>{const g=games[r.i];return '<tr><td class="name">'+name(g)+'</td><td>'+wishLabel(g,r.best.k)+'</td><td>'+percent1(r.best.conditional)+'</td><td>'+(r.delta>0?'+':'')+pp(r.delta)+'</td></tr>'}).join('')+'</tbody></table></div>':'<p>Inga övriga matcher på nästa speldag.</p>');
  if($('wishMini'))return;
  const combo=analytics?.wishes;
  if(combo&&combo.date===w.date&&usableSimulation(analytics.simulation)&&!selectedEnsemble()&&!selectedFactors()&&!Object.keys(locks).length&&combo.best&&combo.worst){
@@ -783,6 +783,34 @@ function renderExpanded(){
 }
 
 
+
+function stockholmDay(){const p=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Stockholm',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const f=Object.fromEntries(p.map(x=>[x.type,x.value]));return f.year+'-'+f.month+'-'+f.day}
+let autoRefreshBusy=false;
+async function autoRefreshPublished(){
+ const button=$('refreshData'),status=$('refreshStatus');
+ if(document.hidden||autoRefreshBusy||!current||button?.disabled||$('run')?.disabled||Object.keys(locks).length)return;
+ autoRefreshBusy=true;
+ try{
+  const data=await fetchFreshData('season.json');
+  if(button?.disabled||$('run')?.disabled||Object.keys(locks).length)return;
+  if(Date.parse(data.updatedAt)<Date.parse(updatedAt)||data.played<recentResults.length)return;
+  if(data.updatedAt===updatedAt&&usableSimulation(analytics?.simulation)){
+   renderMetadata();renderWishes(current);return;
+  }
+  let forecast=null;try{forecast=await fetchFreshData('analytics.json')}catch(e){console.warn('Analytics not yet available',e)}
+  if(button?.disabled||$('run')?.disabled||Object.keys(locks).length||Date.parse(data.updatedAt)<Date.parse(updatedAt))return;
+  const r=applyManualData(data,forecast,false);
+  if(status)status.textContent='Automatiskt uppdaterad · '+new Date().toLocaleTimeString('sv-SE',{timeZone:'Europe/Stockholm',hour:'2-digit',minute:'2-digit'})+(r.added>0?' · '+r.added+' nya resultat':'')+(r.matching?'':' · Serverberäkning inväntas');
+  loadUnderlying();
+ }catch(e){console.warn('Automatic refresh unavailable',e);if(status&&!button?.disabled)status.textContent='Automatisk kontroll misslyckades · visar senast sparade data.'}
+ finally{autoRefreshBusy=false}
+}
+function startAutoRefresh(){
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoRefreshPublished()});
+ window.addEventListener('pageshow',autoRefreshPublished);
+ setInterval(autoRefreshPublished,60000);
+}
+
 async function fetchFreshData(file){
  const c=new AbortController(),timer=setTimeout(()=>c.abort(),15000);
  try{
@@ -791,8 +819,8 @@ async function fetchFreshData(file){
   return await r.json();
  }finally{clearTimeout(timer)}
 }
-function applyManualData(data,nextAnalytics){
- if(updatedAt&&data.played<recentResults.length)throw Error('Äldre matchdata');
+function applyManualData(data,nextAnalytics,force=true){
+ if(updatedAt&&(data.played<recentResults.length||Date.parse(data.updatedAt)<Date.parse(updatedAt)))throw Error('Äldre matchdata');
  const previous={teams,games,recentResults,asOf,updatedAt,modern,analytics,baseline,current};
  const oldPlayed=recentResults.length,oldTime=updatedAt,model=$('ensembleToggle')?.value||'base';
  let sim,context,selected=model;
@@ -802,7 +830,8 @@ function applyManualData(data,nextAnalytics){
   const matching=usableSimulation(analytics?.simulation);
   context=model==='expanded'&&matching&&usableSimulation(analytics?.expanded?.simulation)?analytics.expanded.context:null;
   if(model==='expanded'&&!context)selected='base';
-  sim=simulate({},N,selected==='ensemble',true,context);
+  const cached=selected==='expanded'?analytics?.expanded?.simulation:selected==='ensemble'?analytics?.ensemble?.simulation:analytics?.simulation;
+  sim=!force&&usableSimulation(cached)?cached:simulate({},N,selected==='ensemble',true,context);
   baseline=sim;current=sim;
  }catch(e){
   ({teams,games,recentResults,asOf,updatedAt,modern,analytics,baseline,current}=previous);throw e;
