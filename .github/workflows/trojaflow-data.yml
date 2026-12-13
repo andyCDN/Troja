@@ -14,6 +14,7 @@ on:
       - 'scripts/update_trojaflow.py'
       - 'scripts/extra_data.py'
       - 'scripts/analytics.cjs'
+      - 'scripts/model-research.cjs'
       - 'scripts/underlying.py'
       - 'scripts/ensemble.js'
       - 'scripts/extended-v08.js'
@@ -96,6 +97,11 @@ jobs:
         id: analytics
         continue-on-error: true
         run: node scripts/analytics.cjs
+      - name: Evaluate dynamic model candidates
+        if: steps.changed.outputs.run == 'true'
+        id: research
+        continue-on-error: true
+        run: node scripts/model-research.cjs
       - name: Save verified data
         if: steps.changed.outputs.run == 'true'
         run: |
@@ -105,6 +111,7 @@ jobs:
           if [ '${{ steps.underlying.outcome }}' = success ]; then git add data/underlying.json data/team-factors.json; fi
           if [ '${{ steps.north.outcome }}' = success ]; then git add data/north.json data/history-*.json; fi
           if [ '${{ steps.analytics.outcome }}' = success ]; then git add data/analytics.json; fi
+          if [ '${{ steps.research.outcome }}' = success ]; then git add data/model-research.json; fi
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "Update Trojaflow league data"
           git pull --rebase origin main
