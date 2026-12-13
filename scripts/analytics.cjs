@@ -5,15 +5,17 @@ const write=(p,x)=>fs.writeFileSync(p,JSON.stringify(x)+'\n');
 const south=read('data/season.json'),north=read('data/north.json');
 const historical=['18270','18271'].map(id=>read('data/history-'+id+'.json'));
 const old=fs.existsSync('data/analytics.json')?read('data/analytics.json'):null;
-const html=fs.readFileSync('index.html','utf8');
-const core=html.match(/<script>([\s\S]*?)<\/script>/)[1];
+const core=fs.readFileSync('engine.js','utf8');
+const {promotion}=require('./feedback-promotion.cjs');
 const adaptiveCal=read('data/calibration-v06.json');
 const optional=p=>fs.existsSync(p)?read(p):null;
 const teamFactors=optional('data/team-factors.json'),externalFactors=optional('data/external-factors.json'),restCal=optional('data/calibration-rest.json');
 const inputKey=crypto.createHash('sha256').update(JSON.stringify([south.asOf,south.teams,south.recentResults,south.games,north.teams,north.recentResults,north.games,'analytics-0.6-r2'])).digest('hex');
 const reusePromotion=old?.inputKey===inputKey&&old?.promotion?.n===1000000;
 const reuseViews=reusePromotion&&old?.simulation?.trajectory&&old?.ensemble?.simulation?.trajectory&&old?.wishes&&old?.matchArchive?.version===1;
-const payload=new Function('south','north','historical','old','adaptiveCal','reusePromotion','reuseViews','teamFactors','externalFactors','restCal',core+String.raw`
+const archivedPromotion=reusePromotion?old.promotion:
+  promotion(south,north,south.teams.map(()=>0),north.teams.map(()=>0),1000000);
+const payload=new Function('south','north','historical','old','adaptiveCal','promotion','reuseViews','teamFactors','externalFactors','restCal',core+String.raw`
 ;acceptData(south);calculateForm();fitCurrent();if(!modern)throw Error('Insufficient verified regulation scores');
 const modelVersion='0.5';
 const priorGames=8;
@@ -103,56 +105,6 @@ function buildMatchReport(data,archive,history,stat,version){
  return {date:g.date,match:fixtureKey(g),title:opp+' '+(h?'hemma':'borta')+' · '+gf+'–'+ga,text,comparable:!!prev};
 }
 
-const northT=makeRatings(north,asOf);if(north.recentResults.filter(g=>regulation(g)).length<north.teams.length*5)throw Error('Insufficient northern regulation scores');
-function prep(data,ts){
-  return {ts,games:data.games.map(g=>({...g,rates:pairRates(ts[g.h],ts[g.a],strengthDecay(g.date,asOf))}))};
-}
-const S=prep(south,teams),B=prep(north,northT),random=rng(339141);
-function regular(region){
-  const ts=region.ts,pts=ts.map(t=>t.pts),gd=ts.map(t=>t.gd),noise=ts.map(()=>MODEL.noise*normal(random)),factors=noise.map(x=>Math.exp(x/5.6)),tie=ts.map(()=>random());
-  for(const g of region.games){
-    const {h,a}=g,{p,m}=goalParams(g.rates[0]*factors[h]/factors[a],g.rates[1]*factors[a]/factors[h]);
-    const u=random(),v=random(),k=u<p[0]?0:u<p[0]+p[1]?1:u<p[0]+p[1]+p[2]?2:3;
-    let margin=m[k].at(-1)[0];for(const [d,c] of m[k])if(v<=c){margin=d;break}
-    pts[h]+=homePts[k];pts[a]+=3-homePts[k];gd[h]+=margin;gd[a]-=margin;
-  }
-  return ts.map((t,i)=>({i,pts:pts[i],gd:gd[i],tie:tie[i],rating:t,noise:noise[i],strength:Math.log(t.power/100)+noise[i]/2.8,ppg:pts[i]/(2*(ts.length-1))})).sort((a,b)=>b.pts-a.pts||b.gd-a.gd||b.tie-a.tie).map((t,i)=>({...t,rank:i+1}));
-}
-function duel(a,b,best,neutral=false){
-  let x=0,y=0;
-  for(let i=0;i<best;i++){
-    const home=(best===3?[false,true,true]:[true,false,true,false,true])[i];
-    const decay=strengthDecay('2027-03-03',asOf);const p=gameParams(a.rating,b.rating,decay,a.noise-b.noise,home).p;
-    if(random()<p[0]+p[1])x++;else y++;
-    if(x>best/2)return a;if(y>best/2)return b;
-  }
-  throw Error('series incomplete');
-}
-function rankedRound(list,cross=false){
-  let a=[...list].sort((a,b)=>cross?(b.ppg-a.ppg||a.rank-b.rank||b.strength-a.strength):(a.rank-b.rank)),wins=[];
-  while(a.length)wins.push(duel(a.shift(),a.pop(),5));
-  return wins;
-}
-function playoffs(a,hit){
-  const w=[duel(a[6],a[9],3),duel(a[7],a[8],3)].sort((a,b)=>a.rank-b.rank);
-  let eight=a.slice(0,6).concat(w);hit(0,eight);
-  let four=rankedRound(eight);hit(1,four);return four;
-}
-const n=1000000,counts=[0,0,0,0,0],regularTop=[0,0,0,0];let totalPoints=0;
-for(let i=0;i<(reusePromotion?0:n);i++){
- const a=regular(S).map(t=>({...t,region:'S'})),t=a.find(t=>t.i===T);
- const isTroja=t=>t.region==='S'&&t.i===T;
- totalPoints+=t.pts;regularTop[zone(t.rank-1)]++;if(t.rank>10)continue;
- const hit=(k,arr)=>{if(arr.some(isTroja))counts[k]++};
- const af=playoffs(a,hit);if(!af.some(isTroja))continue;const b=regular(B).map(t=>({...t,region:'N'})),bf=playoffs(b,()=>{});
- // Four best-ranked teams choose opponents among four lower-ranked teams.
- // Approximation: select the weakest available by modeled strength.
- const eight=af.concat(bf).sort((a,b)=>b.ppg-a.ppg||a.rank-b.rank||b.strength-a.strength);
- const top=eight.slice(0,4),bottom=eight.slice(4),semi=[];
- for(const a of top){bottom.sort((a,b)=>a.strength-b.strength);semi.push(duel(a,bottom.shift(),5))}
- hit(2,semi);const finalists=rankedRound(semi,true);hit(3,finalists);
- const winner=rankedRound(finalists,true);hit(4,winner);
-}
 const base=reuseViews?old.simulation:simulate({},20000),stat=stats(base,T),ensSim=reuseViews?old.ensemble.simulation:simulate({},20000,true);const wishes=reuseViews?old.wishes:wishScenarios(base);const pointRadar=base.cutoffs.map(a=>{a.sort((x,y)=>x-y);return [0.1,0.5,0.9].map(p=>a[Math.floor(p*(a.length-1))])});
 const originalTeams=teams,ng=games.find(tg),baseNext=ng?probability(base,ng.i):null;
 teams=adaptiveRatings(south,asOf,adaptiveCal.chosen,teams);const alt=simulate({},20000),at=teams[T],altStat=stats(alt,T),altNext=ng?probability(alt,ng.i):null;
@@ -163,9 +115,8 @@ const extSimulation=simulate({},20000,false,true,extContext);
 const expanded={context:extContext,simulation:extSimulation,stats:stats(extSimulation,T)};
 const matchArchive=buildMatchArchive(old?.matchArchive,south,base,ensSim);
 const matchReport=buildMatchReport(south,matchArchive,old?.history||[],stat,modelVersion);
-const promotion=reusePromotion?old.promotion:{n,counts,probabilities:counts.map(c=>c/n),qualification:regularTop.slice(0,2).reduce((a,b)=>a+b)/n,assumptions:'Kvartsfinalval approximeras med svagaste tillgängliga motståndare; rankning över serier sker med poäng per match, vid lika approximerat med placering och styrka. Inga interseriedata för relativa styrkor.'};
-return {modelVersion,dataKey,expanded,wishes,matchArchive,matchReport,simulation:base,ensemble:{simulation:ensSim,stats:stats(ensSim,T),weights:ENS_CAL.chosen.weights},adaptive,pointRadar,power:teams.map(t=>({name:t.name,power:t.power,attack:t.attack,defence:t.defence})),validation:combineValidation(historical),promotion,snapshot:{at:south.updatedAt,played:south.played,trojaPlayed:south.teams[T].gp,powerRank:teams.slice().sort((a,b)=>b.power-a.power).findIndex(t=>t.i===T)+1,northPlayed:north.recentResults.length,top10:stat.top10,top6:stat.top6,out:stat.out,mean:stat.mean,promotion:promotion.probabilities[4],modelVersion}};
-`)(south,north,historical,old,adaptiveCal,reusePromotion,reuseViews,teamFactors,externalFactors,restCal);
+return {modelVersion,dataKey,expanded,wishes,matchArchive,matchReport,simulation:base,ensemble:{simulation:ensSim,stats:stats(ensSim,T),weights:ENS_CAL.chosen.weights},adaptive,pointRadar,power:teams.map(t=>({name:t.name,power:t.power,attack:t.attack,defence:t.defence})),validation:combineValidation(historical),promotion,snapshot:{at:south.updatedAt,played:south.played,trojaPlayed:south.teams[T].gp,meanRank:base.rank[T].reduce((s,n,i)=>s+n*(i+1),0)/base.n,powerRank:teams.slice().sort((a,b)=>b.power-a.power).findIndex(t=>t.i===T)+1,northPlayed:north.recentResults.length,top10:stat.top10,top6:stat.top6,out:stat.out,mean:stat.mean,promotion:promotion.probabilities[4],modelVersion}};
+`)(south,north,historical,old,adaptiveCal,archivedPromotion,reuseViews,teamFactors,externalFactors,restCal);
 const signature=crypto.createHash('sha256').update(JSON.stringify([south.teams,south.recentResults,south.games,north.teams,north.recentResults,north.games,payload.modelVersion,'analytics-0.6'])).digest('hex');
 let history=old?.history||[];
 if(history.at(-1)?.signature!==signature)history.push({...payload.snapshot,signature});

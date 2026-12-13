@@ -1,41 +1,182 @@
 'use strict';
-function research(train,test,south,north){
- const BASE={days:90,prior:2,home:0,mix:1}, grid=[BASE];
- for(const half of [3,6,10,15])for(const prior of [2,6])for(const home of [0,12,30])for(const mix of [.65,1])grid.push({half,prior,home,mix});
- const cache=new Map();
- function reg(g){const p=[...(g.venue||'').matchAll(/(\d+)\s*-\s*(\d+)/g)];if(p.length<3)return null;const h=p.slice(0,3).reduce((s,x)=>s+Number(x[1]),0),a=p.slice(0,3).reduce((s,x)=>s+Number(x[2]),0);if(h===a&&Math.abs(g.hg-g.ag)===1)return [h,a,g.hg>g.ag?1:2];if(h===g.hg&&a===g.ag&&h!==a)return [h,a,h>a?0:3];return null}
- function fit(data,past,date,opt){let n=data.teams.length,rows=[],ages=Array(n).fill(0),gh=0,ga=0,sw=0;for(let j=past.length-1;j>=0;j--){const g=past[j],v=reg(g);const age=(Date.parse(date)-Date.parse(g.date))/86400000;const k=(ages[g.h]+ages[g.a])/2;ages[g.h]++;ages[g.a]++;if(!v)continue;const w=opt.half?2**(-k/opt.half):opt.days?2**(-Math.max(0,age)/opt.days):1;rows.push({h:g.h,a:g.a,x:v[0],y:v[1],w});gh+=w*v[0];ga+=w*v[1];sw+=w}
- const bh=(gh+12*2.9)/(sw+12),ba=(ga+12*2.6)/(sw+12),prior=opt.prior*(bh+ba)/2;
- const a=Array(n).fill(1),d=Array(n).fill(1),v=Array(n).fill(1);
- const clip=(x,l=.25,u=3)=>Math.max(l,Math.min(u,x));
- for(let it=0;it<12;it++){
- let num=Array(n).fill(prior),den=Array(n).fill(prior);
- for(const g of rows){let {h,a:t,w,x,y}=g;num[h]+=w*x;num[t]+=w*y;den[h]+=w*bh*d[t]*v[h];den[t]+=w*ba*d[h]/v[h]}
- for(let i=0;i<n;i++)a[i]=clip(num[i]/den[i]);
- num=Array(n).fill(prior);den=Array(n).fill(prior);
- for(const g of rows){let {h,a:t,w,x,y}=g;num[h]+=w*y;num[t]+=w*x;den[h]+=w*ba*a[t]/v[h];den[t]+=w*bh*a[h]*v[h]}
- for(let i=0;i<n;i++)d[i]=clip(num[i]/den[i]);
- if(opt.home){const z=Array(n).fill(0),u=Array(n).fill(0),q=Array(n).fill(0);for(const g of rows){let {h,a:t,w,x,y}=g;z[h]+=w*(x-y);u[h]+=w*bh*a[h]*d[t];q[h]+=w*ba*a[t]*d[h]}
- for(let i=0;i<n;i++){let b=Math.log(v[i]);for(let k=0;k<4;k++){const x=u[i]*Math.exp(b),y=q[i]*Math.exp(-b),pen=opt.home*(bh+ba);b=clip(b+(z[i]-x+y-pen*b)/(x+y+pen),-.4,.4)}v[i]=Math.exp(b)}}
- }return {a,d,v,bh,ba}}
- function blend(f,s,m){if(m===1)return f;let b=(x,y)=>x.map((v,i)=>y[i]*(v/y[i])**m);return {...f,a:b(f.a,s.a),d:b(f.d,s.d)}}
- function predict(f,h,a){return probs(f.bh*f.a[h]*f.d[a]*f.v[h],f.ba*f.a[a]*f.d[h]/f.v[h])}
- function probs(lh,la){let h=Math.max(1,Math.min(80,Math.round(lh*10))),a=Math.max(1,Math.min(80,Math.round(la*10))),key=h*100+a;if(cache.has(key))return cache.get(key);lh=h/10;la=a/10;let x=[Math.exp(-lh)],y=[Math.exp(-la)],p=[0,0,0,0];for(let j=1;j<25;j++){x.push(x[j-1]*lh/j);y.push(y[j-1]*la/j)}for(let i=0;i<25;i++)for(let j=0;j<25;j++){let v=x[i]*y[j];if(i>j)p[0]+=v;else if(i<j)p[3]+=v;else {p[1]+=v*lh/(lh+la);p[2]+=v*la/(lh+la)}}let sum=p.reduce((a,b)=>a+b,0);p=p.map(x=>x/sum);cache.set(key,p);return p}
- function validate(data,opts){const games=data.recentResults.slice().sort((a,b)=>a.date.localeCompare(b.date)||String(a.time).localeCompare(String(b.time))),dates=[...new Set(games.map(g=>g.date))],past=[],gp=Array(data.teams.length).fill(0),scores=opts.map(()=>({n:0,log:0,brier:0,mae:0,wins:0,bins:Array.from({length:10},()=>({n:0,p:0,y:0}))}));
- for(const date of dates){const today=games.filter(g=>g.date===date),eligible=today.filter(g=>gp[g.h]>=5&&gp[g.a]>=5&&reg(g));if(eligible.length){for(let i=0;i<opts.length;i++){const opt=opts[i],fast=fit(data,past,date,opt),f=opt.mix===1?fast:blend(fast,fit(data,past,date,{days:90,prior:opt.prior,home:opt.home}),opt.mix),s=scores[i];for(const g of eligible){const p=predict(f,g.h,g.a),y=reg(g)[2],w=p[0]+p[1];s.n++;s.log-=Math.log(Math.max(1e-12,p[y]));s.brier+=p.reduce((sum,z,k)=>sum+(z-+(k===y))**2,0);s.mae+=Math.abs(p.reduce((sum,z,k)=>sum+z*(3-k),0)-(3-y));s.wins+=+((w>=.5)===(y<2));const bin=s.bins[Math.min(9,Math.floor(w*10))];bin.n++;bin.p+=w;bin.y+=+(y<2)}}}
- for(const g of today){past.push(g);gp[g.h]++;gp[g.a]++}}
- return scores.map((s,i)=>({params:opts[i],n:s.n,log:s.log/s.n,brier:s.brier/s.n,mae:s.mae/s.n,accuracy:s.wins/s.n,bins:s.bins.map(b=>({n:b.n,forecast:b.n?b.p/b.n:null,actual:b.n?b.y/b.n:null}))}))}
- const ranked=validate(train,grid).sort((a,b)=>a.log-b.log),best=ranked.find(x=>x.params.half),homeBest=ranked.find(x=>x.params.half&&x.params.home),opts=[BASE,best.params,homeBest.params];
- const held=[{series:test.series,season:"2025/26",scores:validate(test,opts)},{series:south.series,season:"2026/27",scores:validate(south,opts)},{series:north.series,season:"2026/27",scores:validate(north,opts)}];
- const pass=held.every(r=>r.scores[1].log<r.scores[0].log&&r.scores[1].brier<=r.scores[0].brier);
- const lastDate=south.asOf||south.recentResults.map(g=>g.date).sort().at(-1),past=south.recentResults.slice().sort((a,b)=>a.date.localeCompare(b.date)||String(a.time).localeCompare(String(b.time)));
- const fast=fit(south,past,lastDate,best.params),slow=fit(south,past,lastDate,{days:90,prior:best.params.prior,home:best.params.home}),f=blend(fast,slow,best.params.mix),individual=fit(south,past,lastDate,homeBest.params),base=fit(south,past,lastDate,BASE);
- const g=south.games.filter(g=>g.h===10||g.a===10).sort((a,b)=>a.date.localeCompare(b.date))[0];
- const orient=(p)=>g.h===10?p:p.slice().reverse();
- const next=g?{date:g.date,home:g.h,away:g.a,base:orient(predict(base,g.h,g.a)),candidate:orient(predict(f,g.h,g.a)),teamHome:orient(predict(individual,g.h,g.a))}:null;
- const byTeam=south.teams.map((t,i)=>({i,attack:f.a[i],defence:f.d[i],power:100*f.a[i]/f.d[i],slowPower:100*slow.a[i]/slow.d[i],homeFactor:individual.v[i]}));
- if(held.some(x=>x.scores.some(s=>!Number.isFinite(s.log)||s.n<1))||byTeam.some(x=>!Number.isFinite(x.homeFactor)))throw Error("Invalid result");
- if(next&&[next.base,next.candidate,next.teamHome].some(p=>Math.abs(p.reduce((a,b)=>a+b,0)-1)>1e-8))throw Error("Probabilities not normalized");
- return {version:1,asOf:lastDate,training:{series:train.series,season:"2025/26",grid:ranked.length,base:ranked.find(x=>!x.params.half),best,homeBest},held,pass,next,byTeam,method:"Day-batched walk-forward; five prior matches each; regulation scores only; four point outcomes; match age averaged across participating teams; shrinkage on home log-rate; no current-season tuning."};
+
+const fs = require('node:fs');
+const {createHash} = require('node:crypto');
+const {regulation, fitStrength, goalParams} = require('./model-v05.js');
+const {makeComponents, componentProb, mixProb} = require('./ensemble.js');
+const {updateArchive} = require('./research-archive.cjs');
+const {researchKey, keys: MODELS} = require('../research.js');
+const calibration = require('../data/calibration-ensemble.json');
+
+const TROJA = 10;
+const BASE = {days: 90, prior: 2, home: 0, mix: 1};
+const ENSEMBLE = {ensemble: true};
+// Pre-specified sensitivity check from the original form analysis, never chosen on test data.
+const SIX = {half: 6, prior: 2, home: 0, mix: 1};
+const chronological = (a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || '');
+const fixture = g => g.h + '-' + g.a;
+
+function fit(data, date, opt) {
+  const params = {halfLife: opt.days, matchHalfLife: opt.half, prior: opt.prior, homePrior: opt.home};
+  const fast = fitStrength(data, date, params);
+  if (opt.mix === 1) return fast;
+  const slow = fitStrength(data, date, {...params, halfLife: BASE.days, matchHalfLife: null});
+  for (const key of ['attack', 'defence']) {
+    fast[key] = fast[key].map((v, i) => slow[key][i] * (v / slow[key][i]) ** opt.mix);
+  }
+  return fast;
 }
-const fs=require('node:fs');const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));const result=research(read('data/history-18270.json'),read('data/history-18271.json'),read('data/season.json'),read('data/north.json'));fs.writeFileSync('data/model-research.json',JSON.stringify(result,null,2)+'\n');console.log(JSON.stringify({training:result.training.best.params,held:result.held.map(r=>({series:r.series,n:r.scores[0].n,log:r.scores.map(s=>s.log)})),pass:result.pass}));
+
+function predictor(data, date, opt) {
+  if (opt.ensemble) {
+    const {chosen, changeOpt} = calibration;
+    const parts = makeComponents(data, date, chosen.opt, changeOpt);
+    return ({h, a}) => mixProb(parts.map((c, i) => componentProb(c, i, h, a)), chosen.weights);
+  }
+  const f = fit(data, date, opt);
+  return ({h, a}) => goalParams(
+    f.baseH * f.attack[h] * f.defence[a] * f.home[h],
+    f.baseA * f.attack[a] * f.defence[h] / f.home[h]
+  ).p;
+}
+
+function expected(p) {
+  return 3 * p[0] + 2 * p[1] + p[2];
+}
+
+// Outcome indices 0..3 mean 3..0 home points, including OT and shootouts.
+function score(observations) {
+  const bins = Array.from({length: 10}, () => ({n: 0, p: 0, y: 0}));
+  let log = 0, brier = 0, mae = 0, wins = 0;
+  for (const {p, y} of observations) {
+    if (p.length !== 4 || p.some(x => !Number.isFinite(x) || x < 0 || x > 1) ||
+        Math.abs(p.reduce((a, b) => a + b, 0) - 1) > 1e-8 || !Number.isInteger(y) || y < 0 || y > 3) {
+      throw Error('Invalid four-outcome observation');
+    }
+    log -= Math.log(Math.max(1e-12, p[y]));
+    brier += p.reduce((s, z, k) => s + (z - Number(k === y)) ** 2, 0);
+    mae += Math.abs(expected(p) - (3 - y));
+    const win = p[0] + p[1];
+    wins += Math.abs(win - .5) < 1e-10 ? .5 : Number((win > .5) === (y < 2));
+    const bin = bins[Math.min(9, Math.floor(win * 10))];
+    bin.n++;
+    bin.p += win;
+    bin.y += Number(y < 2);
+  }
+  const n = observations.length;
+  const avg = total => n ? total / n : null;
+  return {n, log: avg(log), brier: avg(brier), mae: avg(mae), accuracy: avg(wins),
+    bins: bins.map(b => ({n: b.n, forecast: b.n ? b.p / b.n : null, actual: b.n ? b.y / b.n : null}))};
+}
+
+// Fit once per match day. Only append that day's results after ALL predictions.
+function validate(data, options, expectedHome = null) {
+  const byDate = new Map();
+  for (const game of [...data.recentResults].sort(chronological)) {
+    if (!regulation(game)) continue;
+    if (!byDate.has(game.date)) byDate.set(game.date, []);
+    byDate.get(game.date).push(game);
+  }
+  const played = Array(data.teams.length).fill(0);
+  const past = {teams: data.teams.map(t => ({i: t.i})), recentResults: []};
+  const samples = options.map(() => []);
+  for (const [date, today] of byDate) {
+    const eligible = today.filter(g => played[g.h] >= 5 && played[g.a] >= 5);
+    if (eligible.length) {
+      options.forEach((opt, i) => {
+        const predict = predictor(past, date, opt);
+        for (const g of eligible) {
+          const p = predict(g);
+          samples[i].push({p, y: regulation(g)[2]});
+          if (expectedHome && opt === BASE) expectedHome[fixture(g)] = expected(p);
+        }
+      });
+    }
+    for (const g of today) {
+      past.recentResults.push(g);
+      played[g.h]++;
+      played[g.a]++;
+    }
+  }
+  return samples.map((rows, i) => ({params: options[i], ...score(rows)}));
+}
+
+function trainModels(train) {
+  const grid = [BASE];
+  for (const half of [3, 6, 10, 15])
+    for (const prior of [2, 6])
+      for (const home of [0, 12, 30])
+        for (const mix of [.65, 1]) grid.push({half, prior, home, mix});
+  const ranked = validate(train, grid).sort((a, b) => a.log - b.log);
+  if (!ranked[0].n || train.series !== calibration.trainingSeries) throw Error('Unexpected training data');
+  // Select within each family, so the two experiments can never be the same model.
+  return {series: train.series, season: '2025/26', grid: grid.length,
+    base: ranked.find(x => x.params === BASE),
+    best: ranked.find(x => x.params.half && !x.params.home),
+    homeBest: ranked.find(x => x.params.home)};
+}
+
+function liveScores(archive) {
+  const records = Object.values(archive.records);
+  const settled = records.filter(r => Number.isInteger(r.actual));
+  return {saved: records.length, scores: MODELS.map(k =>
+    score(settled.map(r => ({p: r.probabilities[k], y: r.actual})))),
+    troja: settled.filter(r => r.h === TROJA || r.a === TROJA).sort(chronological).slice(-6)};
+}
+
+function research(train, test, south, north, previous = null) {
+  const training = trainModels(train);
+  const options = [BASE, training.best.params, training.homeBest.params, ENSEMBLE, SIX];
+  const expectedHome = {};
+  const held = [test, south, north].map(data => ({
+    series: data.series, season: data === test ? '2025/26' : south.season,
+    scores: validate(data, options, data === south ? expectedHome : null)
+  }));
+  const passes = i => held.every(({scores: s}) => s[i].n > 0 &&
+    s[i].log < s[0].log && s[i].brier <= s[0].brier);
+  const data = {...south, recentResults: [...south.recentResults].sort(chronological)};
+  const predict = options.map(opt => predictor(data, south.asOf, opt));
+  const forecasts = south.games.map(g => Object.fromEntries(MODELS.map((k, i) => [k, predict[i](g)])));
+  const g = south.games.filter(g => g.h === TROJA || g.a === TROJA).sort(chronological)[0];
+  const next = g ? {date: g.date, time: g.time, home: g.h, away: g.a} : null;
+  if (g) {
+    const fixtureForecast = forecasts[south.games.indexOf(g)];
+    for (const k of MODELS) next[k] = g.h === TROJA ? fixtureForecast[k] : [...fixtureForecast[k]].reverse();
+  }
+  const [base, fast, individual] = options.slice(0, 3).map(opt => fit(data, south.asOf, opt));
+  const six = fit(data, south.asOf, SIX);
+  const weights = {base: base.weights, candidate: fast.weights, six: six.weights};
+  const byTeam = south.teams.map((t, i) => ({
+    i, attack: fast.attack[i], defence: fast.defence[i],
+    power: 100 * fast.attack[i] / fast.defence[i], slowPower: 100 * base.attack[i] / base.defence[i],
+    sixPower: 100 * six.attack[i] / six.defence[i], homeFactor: individual.home[i]
+  }));
+  if (byTeam.some(t => !Object.values(t).every(Number.isFinite))) throw Error('Invalid team estimate');
+  const signature = createHash('sha256').update(JSON.stringify([
+    'research-v2', south.series, south.season, options, calibration.chosen.opt,
+    calibration.chosen.weights, calibration.changeOpt
+  ])).digest('hex');
+  // Timestamp only after calculating the forecasts. A game already underway cannot enter.
+  const at = new Date().toISOString();
+  const archive = updateArchive(previous, south, forecasts, at, signature);
+  const report = {version: 2, asOf: south.asOf, dataKey: researchKey(south), models: MODELS,
+    training, held, pass: passes(1), homePass: passes(2), sixPass: passes(4), next, byTeam, weights, expectedHome,
+    live: liveScores(archive),
+    method: 'Day-batched walk-forward, five verified previous games per team. ' +
+      'Four point outcomes at fitted rates. Training only on 18270. Live evaluation uses pre-faceoff snapshots only.'};
+  return {report, archive};
+}
+
+if (require.main === module) {
+  const read = name => JSON.parse(fs.readFileSync('data/' + name + '.json', 'utf8'));
+  const archivePath = 'data/research-archive.json';
+  const {report, archive} = research(read('history-18270'), read('history-18271'), read('season'),
+    read('north'), fs.existsSync(archivePath) ? read('research-archive') : null);
+  fs.writeFileSync(archivePath, JSON.stringify(archive) + '\n');
+  fs.writeFileSync('data/model-research.json', JSON.stringify(report, null, 2) + '\n');
+  console.log(JSON.stringify({training: report.training.best.params, held: report.held.map(r => ({
+    series: r.series, n: r.scores[0].n, log: r.scores.map(s => s.log)
+  })), pass: report.pass, homePass: report.homePass, sixPass: report.sixPass, saved: report.live.saved}));
+}
+
+module.exports = {BASE, ENSEMBLE, expected, score, validate, predictor, research, liveScores};

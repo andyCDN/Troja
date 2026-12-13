@@ -1,7 +1,9 @@
 /* Trojaflow v0.7 – network-first, offline fallback */
-const CACHE='trojaflow-0.8-shell-4';
-const shell=['./','./index.html','./fordjupning.html','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
-const sources=['season.json','analytics.json','underlying.json'].map(x=>'https://raw.githubusercontent.com/andyCDN/Troja/main/data/'+x);
+const CACHE='trojaflow-feedback-1';
+const shell=['./','./index.html','./fordjupning.html','./engine.js','./overview.js','./details.js','./research.js','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
+const dataBase=self.location.hostname.endsWith('.github.io')
+ ?'https://raw.githubusercontent.com/andyCDN/Troja/main/data/':self.location.origin+'/data/';
+const sources=['season.json','feedback.json','underlying.json'].map(x=>dataBase+x);
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const c=await caches.open(CACHE);
  await c.addAll(shell);

@@ -1,3 +1,5 @@
+const {makeRatings, regulation} = require('./model-v05.js');
+
 // Empirical Bayes change-point mixture. Independent offense and defence.
 function logGamma(z){
  const p=[676.5203681218851,-1259.1392167224028,771.3234287776531,-176.6150291621406,12.507343278686905,-.13857109526572012,9.984369578019572e-6,1.5056327351493116e-7];
@@ -31,3 +33,5 @@ function adaptiveRatings(data,date,opt,base=null){
   return {...t,attack,defence,slowAttack,slowDefence,power:100*attack/defence,changeAttack:a.prob,changeDefence:d.prob,changeAttackDate:a.date,changeDefenceDate:d.date,basePower:t.power,baseAttack:t.attack,baseDefence:t.defence};
  });
 }
+
+module.exports={adaptiveRatings};

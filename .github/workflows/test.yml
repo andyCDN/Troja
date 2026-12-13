@@ -18,10 +18,13 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-          cache: pip
 
-      - name: Install dependencies
-        run: python -m pip install -r requirements.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
 
-      - name: Run tests
-        run: make test
+      - name: Check schedule polling
+        run: python scripts/poll_due.py --self-test
+
+      - name: Test forecasts, archives and rendered analytics
+        run: node --test tests/*.test.cjs

@@ -1,3 +1,6 @@
+const {MODEL,makeRatings,pairRates,goalParams} = require('./model-v05.js');
+const {adaptiveRatings} = require('./adaptive-v06.js');
+
 const ENSEMBLE_NAMES=['Poisson','Brytpunkt','Elo','Korttidsform'];
 function eloRatings(data,opt){
  const n=data.teams.length,r=Array(n).fill(0);
@@ -26,3 +29,5 @@ function componentProb(comp,k,h,a,decay=1,home=true){
 }
 function mixProb(list,weights){return [0,1,2,3].map(i=>list.reduce((s,p,k)=>s+weights[k]*p[i],0))}
 function chooseComponent(r,weights){let u=r();for(let i=0;i<weights.length-1;i++){u-=weights[i];if(u<0)return i}return weights.length-1}
+
+module.exports={makeComponents,componentProb,mixProb};
