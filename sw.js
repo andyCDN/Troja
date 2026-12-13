@@ -1,5 +1,5 @@
 /* Trojaflow v0.7 – network-first, offline fallback */
-const CACHE='trojaflow-feedback-1';
+const CACHE='trojaflow-feedback-2-wishes';
 const shell=['./','./index.html','./fordjupning.html','./engine.js','./overview.js','./details.js','./research.js','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
 const dataBase=self.location.hostname.endsWith('.github.io')
  ?'https://raw.githubusercontent.com/andyCDN/Troja/main/data/':self.location.origin+'/data/';

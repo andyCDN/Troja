@@ -257,9 +257,23 @@ function outcomeTable(s,g){
  return '<table class="outcome-table"><thead><tr><th>'+title+'</th><th>Chans</th><th>Topp 10 vid utfallet</th></tr></thead><tbody>'+rates.join('')+'</tbody></table><small>Trojas chans till topp 10 i simuleringar med det här utfallet.</small>';
 }
 function openMatch(i){const g=games[i],d=$('matchDialog');if(!g||!d||!current)return;$('matchDialogTitle').textContent=matchLabel(g)+' · '+datefmt(g.date);$('matchDialogBody').innerHTML=outcomeTable(current,g);d.showModal()}
-function wishRows(s){
- const first=games.find(g=>!tg(g)&&!Object.hasOwn(locks,g.i));if(!first)return {date:null,rows:[]};const date=first.date,base=stats(s,T).top10;
- const rows=games.filter(g=>g.date===date&&!tg(g)&&!Object.hasOwn(locks,g.i)).map(g=>{
+// The server computes wishes for its verified fixture list. In the browser do
+// not present a match that has already started as an upcoming wish.
+function stockholmMinute(now=new Date()){
+ const parts=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Stockholm',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(now);
+ const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day+'T'+p.hour+':'+p.minute;
+}
+function upcomingWishGames(fixtures,stamp){
+ const day=stamp?.slice(0,10);
+ return fixtures.filter(g=>!tg(g)&&!Object.hasOwn(locks,g.i)&&(!stamp||g.date>day||(g.date===day&&/^\d\d:\d\d$/.test(g.time||'')&&g.date+'T'+g.time>stamp))).sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'').localeCompare(b.time||''));
+}
+function overdueWishGames(fixtures,stamp){
+ const end=new Date(Date.parse(stamp+'Z')-135*60000).toISOString().slice(0,16);
+ return fixtures.filter(g=>/^\d\d:\d\d$/.test(g.time||'')&&g.date+'T'+g.time<=end);
+}
+function wishRows(s,stamp=null){
+ const eligible=upcomingWishGames(games,stamp),first=eligible[0];if(!first)return {date:null,rows:[]};const date=first.date,base=stats(s,T).top10;
+ const rows=eligible.filter(g=>g.date===date).map(g=>{
   const n=s.outcomes[g.i],q=s.qual[g.i],choices=n.map((x,k)=>({k,n:x,p:x/s.n,conditional:x>=50?q[k]/x:null})).filter(x=>x.conditional!==null).sort((a,b)=>b.conditional-a.conditional);
   return choices.length?{i:g.i,best:choices[0],worst:choices.at(-1),delta:choices[0].conditional-base,span:choices[0].conditional-choices.at(-1).conditional}:null;
  }).filter(Boolean).sort((a,b)=>b.delta-a.delta);
@@ -281,7 +295,7 @@ function wishScenarios(s,ensemble=false,n=10000,searchN=1500,context=null){
  return {date,rows,best:solve(true),worst:solve(false)};
 }
 function renderWishes(s){
- const el=$('wishMini')||$('wishFull');if(!el)return;const w=wishRows(s);if(!w.date){el.textContent='Inga återstående matcher.';return}
+ const el=$('wishMini')||$('wishFull');if(!el)return;const stampNow=stockholmMinute(),w=wishRows(s,stampNow),overdue=overdueWishGames(games,stampNow);if(overdue.length){el.textContent='Inväntar verifierade slutresultat för '+overdue.length+' matcher. Önskeresultat räknas om automatiskt när nya matchdata och prognoser publiceras.';return}if(!w.date){el.textContent='Inga kommande övriga matcher.';return}
  const day=new Date(w.date+'T12:00:00+01:00').toLocaleDateString('sv-SE',{timeZone:'Europe/Stockholm',weekday:'long',day:'numeric',month:'long'});const list=w.rows;const stamp=updatedAt?new Date(updatedAt).toLocaleString('sv-SE',{timeZone:'Europe/Stockholm',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'reservdata';
  el.innerHTML='<p class="sub">'+day+' · '+list.length+' övriga matcher<br><small>Underlag: '+stamp+' · '+(w.date<stockholmDay()?'Inväntar bekräftade resultat':'Nästa speldag med övriga matcher')+'</small></p>'+(list.length?'<div class="scroll"><table><thead><tr><th>Match</th><th>Önskat utfall</th><th>Topp 10</th><th>Δ</th></tr></thead><tbody>'+list.map(r=>{const g=games[r.i];return '<tr><td class="name">'+name(g)+'</td><td>'+wishLabel(g,r.best.k)+'</td><td>'+percent1(r.best.conditional)+'</td><td>'+(r.delta>0?'+':'')+pp(r.delta)+'</td></tr>'}).join('')+'</tbody></table></div>':'<p>Inga övriga matcher på nästa speldag.</p>');
 }

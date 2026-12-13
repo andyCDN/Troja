@@ -35,7 +35,20 @@ def due_games(data, now):
             due.append({"date": g["date"], "time": g["time"], "h": g["h"], "a": g["a"]})
     return due
 
-def decision(now, event, schedule, south, north, analytics):
+def feedback_current(south, feedback):
+    if not south or not feedback or not feedback.get("wishes"):
+        return False
+    def match(g):
+        return [g.get(k) for k in ("date","time","h","a","hg","ag","venue")]
+    try:
+        key=json.dumps([south["asOf"],[[t[k] for k in ("i","gp","pts","gd","rank")] for t in south["teams"]],
+                        [match(g) for g in south["games"]],[match(g) for g in south["recentResults"]]],
+                       ensure_ascii=False,separators=(",",":"))
+        return feedback.get("dataKey")==key
+    except (KeyError,TypeError):
+        return False
+
+def decision(now, event, schedule, south, north, analytics, feedback=None):
     if event != "schedule":
         return True, "manual or code change", []
     if schedule == RESERVE:
@@ -49,6 +62,8 @@ def decision(now, event, schedule, south, north, analytics):
     last = (analytics or {}).get("history") or []
     if not last or last[-1].get("played") != len(south.get("recentResults", [])) or last[-1].get("northPlayed") != len(north.get("recentResults", [])):
         return True, "previous forecast update incomplete", []
+    if feedback is not None and not feedback_current(south, feedback):
+        return True, "previous feedback forecast update incomplete", []
     return False, "no outstanding match result", []
 
 def self_test():
@@ -84,7 +99,7 @@ if __name__ == "__main__":
         now=datetime.now(ZONE)
         event=os.environ.get("EVENT_NAME","workflow_dispatch")
         schedule=os.environ.get("EVENT_SCHEDULE","")
-        run,reason,due=decision(now,event,schedule,read("season.json"),read("north.json"),read("analytics.json"))
+        run,reason,due=decision(now,event,schedule,read("season.json"),read("north.json"),read("analytics.json"),read("feedback.json") or {})
         mode="poll" if event=="schedule" and schedule!=RESERVE else "reserve"
         print(json.dumps({"localTime":now.isoformat(),"run":run,"reason":reason,"due":due},ensure_ascii=False))
         if os.environ.get("GITHUB_OUTPUT"):

@@ -68,3 +68,21 @@ test('missing or wrong corrections clear prior forecasts, retain actuals and all
   }
   assert.equal(read('overview.js'), read('docs/overview.js'));
 });
+
+test('wish list switches at kickoff and never treats overdue fixtures as upcoming', () => {
+  const run = new Function(core + `
+    const fixtures = [
+      {i:0,date:'2026-12-13',time:'14:00',h:0,a:1},
+      {i:1,date:'2026-12-13',time:'16:00',h:2,a:3},
+      {i:2,date:'2026-12-16',time:'19:00',h:4,a:5},
+      {i:3,date:'2026-12-16',time:'19:00',h:10,a:6}
+    ];
+    return [
+      upcomingWishGames(fixtures,'2026-12-13T15:00').map(g=>g.i),
+      upcomingWishGames(fixtures,'2026-12-13T21:43').map(g=>g.i),
+      overdueWishGames(fixtures,'2026-12-13T21:43').map(g=>g.i),
+      stockholmMinute(new Date('2026-12-13T20:43:00Z'))
+    ];
+  `);
+  assert.deepEqual(run(), [[1,2],[2],[0,1],'2026-12-13T21:43']);
+});

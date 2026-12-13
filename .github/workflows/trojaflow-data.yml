@@ -89,6 +89,16 @@ jobs:
               changed=changed or not history or history[-1].get('played')!=len(new[0]['recentResults']) or history[-1].get('northPlayed')!=len(new[1]['recentResults'])
           except (OSError,ValueError,KeyError):
               changed=True
+          try:
+              feedback=current('data/feedback.json')
+              def key(d):
+                  def match(g): return [g.get(k) for k in ('date','time','h','a','hg','ag','venue')]
+                  return json.dumps([d['asOf'],[[t[k] for k in ('i','gp','pts','gd','rank')] for t in d['teams']],
+                                     [match(g) for g in d['games']],[match(g) for g in d['recentResults']]],
+                                    ensure_ascii=False,separators=(',',':'))
+              changed=changed or feedback.get('dataKey')!=key(new[0]) or not feedback.get('wishes')
+          except (OSError,ValueError,KeyError,TypeError):
+              changed=True
           run=os.environ['MODE']=='reserve' or changed
           print('Material result/schedule change:',changed,'; refresh forecasts:',run)
           with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('run='+str(run).lower()+'\n')

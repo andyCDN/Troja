@@ -160,16 +160,8 @@ function render(s) {
   renderTable();
   renderImpact();
   renderPointRadar(s);
-  const combo = analytics.wishes;
+  renderWishCombinations(s);
   const fixed = Object.keys(locks).length;
-  if (!fixed && combo?.best && combo.worst) {
-    const show = (a, label) => '<div class="half"><h3>' + label + '</h3><div class="big red">' +
-      percent1(a.top10) + '</div><small>' + Object.entries(a.fixed).map(([i,k]) => wishLabel(games[i],k)).join(' · ') +
-      '</small></div>';
-    $('wishCombinations').innerHTML = '<div class="grid">' + show(combo.best,'Gynnsam kombination') +
-      show(combo.worst,'Ogynnsam kombination') + '</div><p class="note">' +
-      combo.best.n.toLocaleString('sv-SE') + ' simuleringar per kombination. Trojas egen match är olåst.</p>';
-  } else $('wishCombinations').textContent = fixed ? 'Nollställ scenariot för att se kombinationer.' : '';
   const rank = s.rank[T].map(x => x / s.n), mx = Math.max(...rank,.01);
   $('rankplot').innerHTML = rank.map((x,i) => `<div class="barcol" title="Plats ${i+1}: ${dec(x*100)} %" style="--h:${x/mx*82}%"><span class="val">${x>.015?pct(x):''}</span><div class="bar" style="height:${x/mx*82}%;background:${colors[zone(i)]}"></div><span class="lab">${i+1}</span></div>`).join('');
   $('scTop').textContent = percent1(t.top10);
@@ -177,8 +169,23 @@ function render(s) {
     percent1(b.top10) + '</p>' + track(t.zones) + legend(t.zones) +
     '<p>Förväntad slutpoäng ' + dec(t.mean) + ' (' + t.lo + '–' + t.hi + ')</p>';
 }
+function renderWishCombinations(s) {
+  const combo = analytics?.wishes;
+  const fixed = Object.keys(locks).length, stamp = stockholmMinute(), upcoming = wishRows(s,stamp);
+  const ids = upcoming.rows.map(r=>String(r.i)).sort().join(',');
+  const valid = a=>a&&Object.keys(a.fixed||{}).sort().join(',')===ids;
+  if (!fixed && !overdueWishGames(games,stamp).length && upcoming.date && combo?.date===upcoming.date && valid(combo.best) && valid(combo.worst)) {
+    const show = (a, label) => '<div class="half"><h3>' + label + '</h3><div class="big red">' +
+      percent1(a.top10) + '</div><small>' + Object.entries(a.fixed).map(([i,k]) => wishLabel(games[i],k)).join(' · ') +
+      '</small></div>';
+    $('wishCombinations').innerHTML = '<div class="grid">' + show(combo.best,'Gynnsam kombination') +
+      show(combo.worst,'Ogynnsam kombination') + '</div><p class="note">' +
+      combo.best.n.toLocaleString('sv-SE') + ' simuleringar per kombination. Trojas egen match är olåst.</p>';
+  } else $('wishCombinations').textContent = fixed ? 'Nollställ scenariot för att se kombinationer.' : 'Kombinationerna uppdateras automatiskt när nästa verifierade prognos finns.';
+}
 
 const TrojaDetail = {
+  refreshWishes() { if (current) { renderWishes(current); renderWishCombinations(current); } },
   start() {
     $('simFilter').addEventListener('change', renderLocks);
     $('historyMetric').addEventListener('change', renderHistory);

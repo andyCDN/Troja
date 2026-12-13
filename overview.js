@@ -1,7 +1,7 @@
 'use strict';
 
 const TrojaOverview = (() => {
-  let busy = false;
+  let busy = false, displayedForecast = null;
   const detail = typeof TrojaDetail === 'undefined' ? null : TrojaDetail;
 
   // A feedback correction belongs to one exact schedule, including faceoff times.
@@ -82,11 +82,22 @@ const TrojaOverview = (() => {
       if (mode === 'auto' && (Object.keys(locks).length || (detail && current && $('run').disabled))) return;
       if (!Number.isFinite(Date.parse(data.updatedAt)) || (updatedAt && data.played < recentResults.length) ||
           (updatedAt && Date.parse(data.updatedAt) < Date.parse(updatedAt))) throw Error('Ogiltig eller äldre matchdata');
-      if (mode === 'auto' && current && updatedAt === data.updatedAt &&
-          researchKey(data) === researchKey({asOf, teams, games, recentResults})) {
-        renderMetadata();
-        renderWishes(current);
-        return;
+      // Check the forecast on every automatic refresh, even if the match file
+      // is unchanged: the server may have regenerated the forecast independently.
+      const sameData = current && updatedAt === data.updatedAt &&
+          researchKey(data) === researchKey({asOf, teams, games, recentResults});
+      if (mode === 'auto' && sameData) {
+        const value = await fetchPublished('feedback.json', fresh);
+        if (!matches(data, value)) {
+          pending();
+          return;
+        }
+        if (value.at === displayedForecast) {
+          renderMetadata();
+          renderWishes(current);
+          if (detail) detail.refreshWishes();
+          return;
+        }
       }
       acceptData(data);
       pending();
@@ -108,6 +119,7 @@ const TrojaOverview = (() => {
           p.probabilities[4].toLocaleString('sv-SE', {style: 'percent', maximumFractionDigits: 3}) :
           '0 av ' + p.n.toLocaleString('sv-SE');
       }
+      displayedForecast = value.at;
       status.textContent = (manual ? 'Omräknad i webbläsaren' : 'Prognosen är uppdaterad') +
         ' · ' + sim.n.toLocaleString('sv-SE') + ' simulerade säsonger.';
     } catch (error) {
