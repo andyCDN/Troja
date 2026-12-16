@@ -60,7 +60,24 @@ jobs:
         run: python -m pip install beautifulsoup4==4.13.4
       - name: Fetch and validate completed southern results
         if: steps.gate.outputs.run == 'true'
+        id: south
+        continue-on-error: true
         run: python scripts/update_trojaflow.py
+      - name: Publish provisional score layer
+        if: always() && steps.gate.outputs.run == 'true'
+        run: |
+          if [ -f data/preliminary.json ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/preliminary.json
+            if ! git diff --cached --quiet; then
+              git commit -m "Update provisional match scores"
+              git push origin main
+            fi
+          fi
+      - name: Stop verified pipeline if southern validation failed
+        if: steps.south.outcome == 'failure'
+        run: exit 1
       - name: Fetch and validate completed northern results
         if: steps.gate.outputs.run == 'true'
         id: north
