@@ -25,6 +25,13 @@ def due_games(data, now):
     due = []
     for g in data.get("games", []):
         if g.get("dateInferred"):
+            # Inferred dates are not reliable enough for precise polling.
+            # Once the inferred day has passed, retry until the fixture is resolved.
+            try:
+                if now.date() > datetime.fromisoformat(g["date"]).date():
+                    due.append({"date": g["date"], "time": g.get("time"), "h": g["h"], "a": g["a"]})
+            except (ValueError, KeyError, TypeError):
+                pass
             continue
         try:
             start = datetime.fromisoformat(g["date"] + "T" + g["time"]).replace(tzinfo=ZONE)
@@ -87,6 +94,8 @@ def self_test():
     assert at(21,30,postponed,{"games":[],"recentResults":[]})[0] is False
     summer=datetime(2027,6,1,21,15,tzinfo=ZONE)
     assert len(due_games({"games":[{"date":"2027-06-01","time":"19:00","h":1,"a":2}]},summer))==1
+    inferred={"games":[{"date":"2026-12-10","dateInferred":True,"h":10,"a":11}]}
+    assert len(due_games(inferred,datetime(2026,12,11,12,tzinfo=ZONE)))==1
     print("Match polling gate: all tests passed")
 
 if __name__ == "__main__":
