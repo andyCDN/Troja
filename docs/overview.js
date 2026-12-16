@@ -78,7 +78,47 @@ const TrojaOverview = (() => {
     button.setAttribute('aria-busy', 'true');
     if (manual) status.textContent = 'Hämtar senaste matchdata och prognos…';
     try {
-      const data = await fetchPublished('season.json', fresh);
+      let data = await fetchPublished('season.json', fresh);
+      let provisional = [];
+      try {
+        const layer = await fetchPublished('preliminary.json', fresh);
+        const copy = JSON.parse(JSON.stringify(data));
+        for (const g of layer.results || []) {
+          const i = copy.games.findIndex(x => x.h === g.h && x.a === g.a && x.date === g.date);
+          if (i < 0 || !Array.isArray(g.points) || g.points.length !== 2 ||
+              !g.points.every(p => Number.isInteger(p) && p >= 0 && p <= 3) ||
+              g.points[0]+g.points[1] !== 3 || !Number.isInteger(g.hg) ||
+              !Number.isInteger(g.ag) || g.hg === g.ag) continue;
+          copy.games.splice(i,1);
+          copy.recentResults.push(g);
+          copy.played++;
+          for (const [j,k] of [[g.h,0],[g.a,1]]) {
+            copy.teams[j].gp++;
+            copy.teams[j].pts += g.points[k];
+            copy.teams[j].gd += k === 0 ? g.hg-g.ag : g.ag-g.hg;
+          }
+          provisional.push(g);
+        }
+        if (provisional.length) {
+          [...copy.teams].sort((a,b)=>b.pts-a.pts || b.gd-a.gd || a.rank-b.rank)
+            .forEach((t,i)=>t.rank=i+1);
+          data=copy;
+        }
+      } catch (_) { /* verified data remains available */ }
+      if (provisional.length && !detail) {
+        acceptData(data);
+        pending();
+        calculateForm();
+        fitCurrent();
+        showActuals();
+        const sim=simulate({}, N, false, true);
+        display(sim);
+        $('promotionChance').textContent='—';
+        status.textContent='PRELIMINÄR prognos · '+provisional.length+' preliminära resultat · '+sim.n.toLocaleString('sv-SE')+' simuleringar. Arkivet inväntar verifiering.';
+        $('matchReport').textContent += ' · Preliminära resultat kan ingå.';
+        return;
+      }
+      if (provisional.length && detail) data = await fetchPublished('season.json', fresh);
       if (mode === 'auto' && (Object.keys(locks).length || (detail && current && $('run').disabled))) return;
       if (!Number.isFinite(Date.parse(data.updatedAt)) || (updatedAt && data.played < recentResults.length) ||
           (updatedAt && Date.parse(data.updatedAt) < Date.parse(updatedAt))) throw Error('Ogiltig eller äldre matchdata');
