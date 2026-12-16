@@ -98,6 +98,37 @@ def validate(teams,games,previous=None):
     minimum=previous.get("played",182) if previous else 182
     if len(recent)<minimum: raise ValueError(f"Stale source: {len(recent)} finished games, minimum {minimum}")
     return recent,future
+def save_preliminary(previous, games, now):
+    """Keep provisional scores separate from the verified season and archive."""
+    if not previous:
+        return
+    remaining={(g["h"],g["a"],g["date"]):g for g in previous.get("games",[])}
+    provisional=[]
+    for g in games:
+        if (g["h"],g["a"],g["date"]) not in remaining or "hg" not in g:
+            continue
+        if g["hg"] == g["ag"]:
+            continue
+        periods=re.findall(r"(\d+)\s*[-–:]\s*(\d+)",g.get("venue",""))
+        if len(periods)<3:
+            continue
+        rh=sum(int(x[0]) for x in periods[:3])
+        ra=sum(int(x[1]) for x in periods[:3])
+        if rh==ra and min(g["hg"],g["ag"])==rh and abs(g["hg"]-g["ag"])==1:
+            points=[2,1] if g["hg"]>g["ag"] else [1,2]
+        elif rh!=ra and (rh,ra)==(g["hg"],g["ag"]):
+            points=[3,0] if rh>ra else [0,3]
+        else:
+            continue
+        try:
+            start=datetime.fromisoformat(g["date"]+"T"+g["time"]).replace(tzinfo=now.tzinfo)
+            if (now-start).total_seconds()<135*60:
+                continue
+        except (ValueError,KeyError,TypeError):
+            continue
+        provisional.append({**g,"points":points,"status":"preliminary"})
+    Path("data/preliminary.json").write_text(json.dumps({"updatedAt":now.isoformat(),"source":BASE+ROOT+"Schedule/"+ID,"results":provisional},ensure_ascii=False)+"\n",encoding="utf-8")
+
 def refresh():
     path=Path("data/season.json")
     previous=json.loads(path.read_text()) if path.exists() else None
@@ -106,9 +137,12 @@ def refresh():
         try:
             teams=parse_standings(download(prefix+standings_kind+ID))
             games=parse_schedule(download(prefix+"Schedule/"+ID))
+            now=datetime.now(ZoneInfo("Europe/Stockholm"))
+            save_preliminary(previous,games,now)
             recent,future=validate(teams,games,previous)
             now=datetime.now(ZoneInfo("Europe/Stockholm"))
             out={"version":1,"season":"2026/27","series":ID,"asOf":now.date().isoformat(),"updatedAt":now.isoformat(timespec="seconds"),"played":len(recent),"teams":teams,"recentResults":recent,"games":future,"source":BASE+prefix+"Schedule/"+ID}
+            save_preliminary(out,games,now)
             path.parent.mkdir(parents=True,exist_ok=True)
             path.write_text(json.dumps(out,ensure_ascii=False,separators=(",",":"))+"\n",encoding="utf-8")
             print(f"Validated {len(recent)} results and {len(future)} remaining fixtures")
